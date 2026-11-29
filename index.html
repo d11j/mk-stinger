@@ -49,13 +49,13 @@
             <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
           </svg>
         </div>
-        <div>
-          <span class="brand-title">mk-stinger</span>
-          <span class="brand-tag">OBS Stinger Studio</span>
+        <div class="brand-text">
+          <span class="brand-title notranslate" translate="no">mk-stinger</span>
+          <span class="brand-tag notranslate" translate="no">OBS Stinger Studio</span>
         </div>
       </div>
       <div class="header-actions">
-        <span style="font-size: 0.8rem; color: var(--text-secondary)">
+        <span class="header-tagline">
           インストール不要・ブラウザ完結スティンガージェネレーター
         </span>
         <button
@@ -301,7 +301,9 @@
 
               <div class="control-row">
                 <span class="control-label">ボーダー幅</span>
-                <span class="control-value" id="valBorderWidth">3px</span>
+                <span class="control-value notranslate" id="valBorderWidth" translate="no"
+                  >3px</span
+                >
               </div>
               <input
                 type="range"
@@ -333,7 +335,9 @@
                 </div>
                 <div class="control-row">
                   <span class="control-label">グロー強度</span>
-                  <span class="control-value" id="valGlowBlur">15px</span>
+                  <span class="control-value notranslate" id="valGlowBlur" translate="no"
+                    >15px</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -356,7 +360,12 @@
             <div class="section-group">
               <span class="section-label">表示モード</span>
               <div class="mode-toggle-group">
-                <button type="button" class="mode-toggle-btn active" id="btnLogoModeOff">
+                <button
+                  type="button"
+                  class="mode-toggle-btn active notranslate"
+                  id="btnLogoModeOff"
+                  translate="no"
+                >
                   OFF
                 </button>
                 <button type="button" class="mode-toggle-btn" id="btnLogoModeImage">
@@ -387,8 +396,12 @@
                     <img id="logoThumbImg" alt="logo preview" />
                   </div>
                   <div class="param-image-meta">
-                    <div class="param-image-name" id="logoFileName"></div>
-                    <div class="param-image-dim" id="logoImageDim"></div>
+                    <div
+                      class="param-image-name notranslate"
+                      id="logoFileName"
+                      translate="no"
+                    ></div>
+                    <div class="param-image-dim notranslate" id="logoImageDim" translate="no"></div>
                   </div>
                   <button
                     type="button"
@@ -425,7 +438,9 @@
 
                 <div class="control-row" style="margin-top: 4px">
                   <span class="control-label">イン/アウト遷移長さ</span>
-                  <span class="control-value" id="valLogoTransition">25%</span>
+                  <span class="control-value notranslate" id="valLogoTransition" translate="no"
+                    >25%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -453,7 +468,9 @@
 
                 <div class="control-row">
                   <span class="control-label">ロゴサイズ</span>
-                  <span class="control-value" id="valLogoScale">35%</span>
+                  <span class="control-value notranslate" id="valLogoScale" translate="no"
+                    >35%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -467,7 +484,9 @@
 
                 <div class="control-row">
                   <span class="control-label">横位置 (X)</span>
-                  <span class="control-value" id="valLogoOffsetX">0%</span>
+                  <span class="control-value notranslate" id="valLogoOffsetX" translate="no"
+                    >0%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -481,7 +500,9 @@
 
                 <div class="control-row">
                   <span class="control-label">縦位置 (Y)</span>
-                  <span class="control-value" id="valLogoOffsetY">0%</span>
+                  <span class="control-value notranslate" id="valLogoOffsetY" translate="no"
+                    >0%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -499,7 +520,9 @@
 
                 <div class="control-row">
                   <span class="control-label">表示開始</span>
-                  <span class="control-value" id="valLogoStart">20%</span>
+                  <span class="control-value notranslate" id="valLogoStart" translate="no"
+                    >20%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -513,7 +536,7 @@
 
                 <div class="control-row">
                   <span class="control-label">表示終了</span>
-                  <span class="control-value" id="valLogoEnd">80%</span>
+                  <span class="control-value notranslate" id="valLogoEnd" translate="no">80%</span>
                 </div>
                 <input
                   type="range"
@@ -549,7 +572,9 @@
                   </div>
                   <div class="control-row">
                     <span class="control-label">ぼかし強度</span>
-                    <span class="control-value" id="valLogoShadowBlur">20px</span>
+                    <span class="control-value notranslate" id="valLogoShadowBlur" translate="no"
+                      >20px</span
+                    >
                   </div>
                   <input
                     type="range"
@@ -570,7 +595,12 @@
             <div class="section-group">
               <span class="section-label">効果音 (SE) 合成</span>
               <div class="mode-toggle-group">
-                <button type="button" class="mode-toggle-btn active" id="btnAudioModeOff">
+                <button
+                  type="button"
+                  class="mode-toggle-btn active notranslate"
+                  id="btnAudioModeOff"
+                  translate="no"
+                >
                   OFF
                 </button>
                 <button type="button" class="mode-toggle-btn" id="btnAudioModeOn">
@@ -619,8 +649,16 @@
                     </svg>
                   </div>
                   <div class="param-image-meta">
-                    <div class="param-image-name" id="audioFileName"></div>
-                    <div class="param-image-dim" id="audioFileDuration"></div>
+                    <div
+                      class="param-image-name notranslate"
+                      id="audioFileName"
+                      translate="no"
+                    ></div>
+                    <div
+                      class="param-image-dim notranslate"
+                      id="audioFileDuration"
+                      translate="no"
+                    ></div>
                   </div>
                   <button
                     type="button"
@@ -657,16 +695,19 @@
                   <button
                     type="button"
                     id="btnResetAudioOffset"
-                    class="btn-palette-action"
-                    title="オフセットを 0.00 秒に戻す"
+                    class="btn-palette-action notranslate"
+                    translate="no"
+                    title="オフセットを 0.00s に戻す"
                   >
-                    ↺ 0.00秒
+                    ↺ 0.00s
                   </button>
                 </div>
 
                 <div class="control-row">
                   <span class="control-label">再生オフセット</span>
-                  <span class="control-value" id="valAudioOffset">0.00s</span>
+                  <span class="control-value notranslate" id="valAudioOffset" translate="no"
+                    >0.00s</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -683,7 +724,9 @@
 
                 <div class="control-row" style="margin-top: 8px">
                   <span class="control-label">音量</span>
-                  <span class="control-value" id="valAudioVolume">80%</span>
+                  <span class="control-value notranslate" id="valAudioVolume" translate="no"
+                    >80%</span
+                  >
                 </div>
                 <input
                   type="range"
@@ -708,42 +751,43 @@
       <section class="preview-center">
         <!-- 上部ツールバー -->
         <div class="preview-toolbar">
-          <div
-            style="
-              font-size: 0.82rem;
-              font-weight: 600;
-              color: var(--text-secondary);
-              display: flex;
-              align-items: center;
-              gap: 8px;
-            "
-          >
+          <div class="preview-toolbar-label">
             <span>プレビュー表示</span>
-            <span id="canvasResBadge" class="frame-badge">1920×1080</span>
+            <span id="canvasResBadge" class="frame-badge notranslate" translate="no"
+              >1920×1080</span
+            >
           </div>
 
           <!-- 背景モード切り替え -->
           <div class="bg-mode-selector">
-            <button class="bg-btn active" data-bg="checkerboard">透過市松</button>
-            <button class="bg-btn" data-bg="black">黒背景</button>
-            <button class="bg-btn" data-bg="green">グリーン</button>
+            <button type="button" class="bg-btn active" data-bg="checkerboard">透過市松</button>
+            <button type="button" class="bg-btn" data-bg="black">黒背景</button>
+            <button type="button" class="bg-btn" data-bg="green">グリーン</button>
             <button
+              type="button"
               class="bg-btn"
               data-bg="scene_sim"
               title="シーンAからシーンBへの遷移をシミュレート"
             >
               配信切替テスト
             </button>
-            <button class="bg-btn" data-bg="matte" title="トラックマット用の白黒マスクを単体表示">
+            <button
+              type="button"
+              class="bg-btn"
+              data-bg="matte"
+              title="トラックマット用の白黒マスクを単体表示"
+            >
               白黒マスク
             </button>
             <button
+              type="button"
               class="bg-btn"
               id="btnBgSideBySide"
               data-bg="side_by_side"
               title="左に透過映像、右にマスクを並べたトラックマット全体表示"
             >
-              全体 32:9
+              <span>全体</span>
+              <span id="bgSideBySideRatio" class="notranslate" translate="no">32:9</span>
             </button>
           </div>
         </div>
@@ -868,7 +912,7 @@
             </div>
 
             <!-- 時間 & フレーム情報 -->
-            <div class="time-counter">
+            <div class="time-counter notranslate" translate="no">
               <span class="current-time" id="lblCurrentTime">00:00.000</span>
               <span class="total-time">/ <span id="lblTotalTime">02.000s</span></span>
               <span class="frame-badge" id="lblFrameBadge">F: 0 / 120</span>
@@ -886,7 +930,9 @@
           </div>
           <div class="scene-sim-slots">
             <div class="scene-slot" id="sceneASlot" title="クリックまたは画像ファイルをドロップ">
-              <span class="scene-slot-badge scene-a">Scene A (前)</span>
+              <span class="scene-slot-badge scene-a"
+                ><span class="notranslate" translate="no">Scene A</span> (前)</span
+              >
               <span class="scene-slot-name" id="sceneAFileName">デフォルト</span>
               <button type="button" class="btn-secondary scene-upload-btn" id="btnUploadSceneA">
                 画像選択
@@ -913,7 +959,9 @@
               <input type="file" id="inputSceneAImage" accept="image/*" style="display: none" />
             </div>
             <div class="scene-slot" id="sceneBSlot" title="クリックまたは画像ファイルをドロップ">
-              <span class="scene-slot-badge scene-b">Scene B (後)</span>
+              <span class="scene-slot-badge scene-b"
+                ><span class="notranslate" translate="no">Scene B</span> (後)</span
+              >
               <span class="scene-slot-name" id="sceneBFileName">デフォルト</span>
               <button type="button" class="btn-secondary scene-upload-btn" id="btnUploadSceneB">
                 画像選択
@@ -972,7 +1020,12 @@
               >
             </div>
             <div class="format-info-box" id="outputFormatInfo">
-              トラックマット WebM (VP9 / 3840×1080)
+              <span>トラックマット</span>
+              <span class="notranslate" translate="no"
+                >WebM (VP9 /
+                <span id="outputFormatRes" class="notranslate" translate="no">3840×1080</span
+                >)</span
+              >
             </div>
             <div
               style="
@@ -1006,7 +1059,7 @@
               </div>
               <div>
                 <span class="section-label">フレームレート</span>
-                <select id="selectFps" class="input-select">
+                <select id="selectFps" class="input-select notranslate" translate="no">
                   <option value="60" selected>60 fps</option>
                   <option value="30">30 fps</option>
                 </select>
@@ -1018,7 +1071,7 @@
           <div class="section-group">
             <div class="control-row">
               <span class="control-label">アニメーション時間</span>
-              <span class="control-value" id="valDuration">2.0 秒</span>
+              <span class="control-value notranslate" id="valDuration" translate="no">2.0s</span>
             </div>
             <input
               type="range"
@@ -1032,7 +1085,7 @@
 
             <div class="control-row" style="margin-top: 8px">
               <span class="control-label">ビットレート</span>
-              <span class="control-value" id="valBitrate">16 Mbps</span>
+              <span class="control-value notranslate" id="valBitrate" translate="no">16 Mbps</span>
             </div>
             <input
               type="range"
@@ -1074,6 +1127,8 @@
                 <td>映像ファイル名</td>
                 <td
                   id="obsFilename"
+                  class="notranslate"
+                  translate="no"
                   style="color: var(--accent-cyan); font-size: 0.72rem; word-break: break-all"
                 >
                   stinger_hex_1080p_60fps.webm
@@ -1081,7 +1136,10 @@
               </tr>
               <tr>
                 <td>出力解像度</td>
-                <td id="obsOutputResolution">3840×1080 (横並び)</td>
+                <td id="obsOutputResolution">
+                  <span id="obsOutputResValue" class="notranslate" translate="no">3840×1080</span>
+                  <span>(横並び)</span>
+                </td>
               </tr>
               <tr>
                 <td>トラックマットを使用</td>
@@ -1123,7 +1181,7 @@
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            スティンガー動画を書き出し (.webm)
+            スティンガー動画を書き出し <span class="notranslate" translate="no">(.webm)</span>
           </button>
 
           <p id="exportUnsupportedNotice" class="export-unsupported-notice" hidden>
@@ -1205,9 +1263,14 @@
         <div class="modal-body">
           <div class="progress-container">
             <div class="progress-stats">
-              <span id="exportStatusText">レンダリング準備中...</span>
+              <span class="progress-status-group">
+                <span id="exportStatusText">レンダリング準備中...</span>
+                <span id="exportFrameProgress" class="notranslate" translate="no"></span>
+              </span>
               <span
                 id="exportPercentText"
+                class="notranslate"
+                translate="no"
                 style="font-weight: 700; color: var(--accent-cyan); font-family: var(--font-mono)"
                 >0%</span
               >
@@ -1271,15 +1334,11 @@
                 background: #000;
               "
             ></video>
-            <div
-              style="
-                font-size: 0.78rem;
-                color: var(--text-secondary);
-                display: flex;
-                justify-content: space-between;
-              "
-            >
-              <span id="exportResultFileInfo">サイズ: 0MB</span>
+            <div class="export-result-meta">
+              <span id="exportResultFileInfo"
+                >サイズ:
+                <span id="exportResultFileMeta" class="notranslate" translate="no">0MB</span></span
+              >
               <span id="exportResultLayoutInfo">形式: 横並びトラックマット</span>
             </div>
             <p class="license-summary-inline" style="text-align: left">
@@ -1360,23 +1419,26 @@
           <div class="license-card">
             <div class="license-card-title">生成したスティンガー動画（成果物）について</div>
             <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px">
-              mk-stinger
-              で書き出した動画ファイル（.webm）には権利主張や利用制限を設けません。配信・動画制作等で自由にご利用いただけます。
+              <span class="notranslate" translate="no">mk-stinger</span>
+              で書き出した動画ファイル（<span class="notranslate" translate="no">.webm</span
+              >）には権利主張や利用制限を設けません。配信・動画制作等で自由にご利用いただけます。
             </p>
             <ul class="license-list">
               <li>
-                <span class="license-badge ok">OK</span
+                <span class="license-badge ok notranslate" translate="no">OK</span
                 ><span
-                  ><strong>商用利用・収益化配信</strong>（YouTube / Twitch
+                  ><strong>商用利用・収益化配信</strong>（<span class="notranslate" translate="no"
+                    >YouTube / Twitch</span
+                  >
                   収益化、企業案件、商用動画など制限なし）</span
                 >
               </li>
               <li>
-                <span class="license-badge ok">OK</span
+                <span class="license-badge ok notranslate" translate="no">OK</span
                 ><span><strong>クレジット表記不要</strong>（任意での記載・紹介は歓迎します）</span>
               </li>
               <li>
-                <span class="license-badge ok">OK</span
+                <span class="license-badge ok notranslate" translate="no">OK</span
                 ><span
                   ><strong>加工・編集・二次利用</strong
                   >（SE追加、色調補正、クライアント納品や再配布も自由）</span
@@ -1402,8 +1464,9 @@
           <div class="license-card">
             <div class="license-card-title">アプリ本体（ソースコード）について</div>
             <p style="font-size: 0.8rem; color: var(--text-secondary)">
-              mk-stinger のソフトウェア本体は
-              <strong>MIT License</strong> のもとで公開されています。
+              <span class="notranslate" translate="no">mk-stinger</span> のソフトウェア本体は
+              <strong class="notranslate" translate="no">MIT License</strong>
+              のもとで公開されています。
             </p>
           </div>
         </div>
