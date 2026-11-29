@@ -238,4 +238,50 @@ describe('PresetStateStore', () => {
     expect(logo.scale).toBe(0.45);
     expect(logo.image).toBeNull();
   });
+
+  it('共通効果音（SE）設定と音声バッファはプリセットを切り替えても保持され、範囲外はクランプされる', () => {
+    const store = new PresetStateStore(PRESET_MAP, 'hex');
+    const mockBuffer = { duration: 1.5, numberOfChannels: 2 } as AudioBuffer;
+
+    store.updateAudioEffect({
+      enabled: true,
+      buffer: mockBuffer,
+      fileName: 'whoosh.wav',
+      offsetSec: -0.35,
+      volume: 0.75,
+    });
+
+    store.selectPreset('slash');
+    const afterSwitch = store.getAudioEffect();
+    expect(afterSwitch.enabled).toBe(true);
+    expect(afterSwitch.buffer).toBe(mockBuffer);
+    expect(afterSwitch.fileName).toBe('whoosh.wav');
+    expect(afterSwitch.offsetSec).toBe(-0.35);
+    expect(afterSwitch.volume).toBe(0.75);
+
+    const clamped = store.updateAudioEffect({ offsetSec: 99, volume: 2.5 });
+    expect(clamped.offsetSec).toBe(5);
+    expect(clamped.volume).toBe(1);
+  });
+
+  it('applyRestoredState で効果音設定を復元でき、buffer と fileName は常にクリアされる', () => {
+    const store = new PresetStateStore(PRESET_MAP, 'hex');
+    const mockBuffer = { duration: 1.2, numberOfChannels: 2 } as AudioBuffer;
+    store.updateAudioEffect({ enabled: true, buffer: mockBuffer, fileName: 'se.mp3' });
+
+    store.applyRestoredState('slash', {}, false, undefined, {
+      enabled: true,
+      buffer: mockBuffer,
+      fileName: 'se.mp3',
+      offsetSec: 0.4,
+      volume: 0.65,
+    });
+
+    const audio = store.getAudioEffect();
+    expect(audio.enabled).toBe(true);
+    expect(audio.offsetSec).toBe(0.4);
+    expect(audio.volume).toBe(0.65);
+    expect(audio.buffer).toBeNull();
+    expect(audio.fileName).toBe('');
+  });
 });

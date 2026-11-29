@@ -1,4 +1,4 @@
-import { canEncodeVideo } from 'mediabunny';
+import { canEncodeAudio, canEncodeVideo } from 'mediabunny';
 
 export type ExportSupportReason = 'ok' | 'insecure-context' | 'no-webcodecs' | 'no-vp9';
 
@@ -76,4 +76,26 @@ export async function checkBrowserExportSupport(
     title: '',
     message: '',
   };
+}
+
+export interface AudioSupportCheckDeps {
+  hasAudioEncoder?: boolean;
+  canEncodeOpus?: () => Promise<boolean>;
+}
+
+/**
+ * ブラウザの WebCodecs AudioEncoder および WebM 用 Opus エンコード対応状況を判定します。
+ */
+export async function checkAudioOpusSupport(deps?: AudioSupportCheckDeps): Promise<boolean> {
+  const hasAudioEncoder = deps?.hasAudioEncoder ?? typeof globalThis.AudioEncoder !== 'undefined';
+  if (!hasAudioEncoder) {
+    return false;
+  }
+
+  const checkOpus = deps?.canEncodeOpus ?? (() => canEncodeAudio('opus'));
+  try {
+    return await checkOpus();
+  } catch {
+    return false;
+  }
 }

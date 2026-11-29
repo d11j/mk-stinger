@@ -1,8 +1,15 @@
 import confetti from 'canvas-confetti';
 import { ALL_PRESETS, PRESET_MAP } from './engine/presets';
-import { AnimationEngine, BackgroundMode } from './engine/AnimationEngine';
+import { AnimationEngine, BackgroundMode, PlaybackEventType } from './engine/AnimationEngine';
 import { LOGO_OVERLAY_ANIMATIONS } from './engine/LogoOverlayRenderer';
 import {
+  AUDIO_OFFSET_MAX,
+  AUDIO_OFFSET_MIN,
+  computeAudioPlaybackWindow,
+} from './engine/AudioEffectRenderer';
+import { AudioPreviewPlayer } from './engine/AudioPreviewPlayer';
+import {
+  AudioEffectOptions,
   ExportConfig,
   LogoOverlayAnimation,
   LogoOverlayOptions,
@@ -12,11 +19,12 @@ import {
 import { VideoExportPipeline } from './encoder/VideoExportPipeline';
 import { checkBrowserExportSupport } from './encoder/browserSupport';
 import { PresetParamsPanel } from './ui/PresetParamsPanel';
-import { readImageFile, setupDropZone } from './ui/fileHelpers';
+import { readAudioFile, readImageFile, setupDropZone } from './ui/fileHelpers';
 import { COLOR_THEMES, ColorPalette, generateRandomColorPalette } from './ui/colorThemes';
 import { PresetStateStore } from './state/PresetStateStore';
 import {
   buildShareUrl,
+  hasSelectedCustomAudio,
   hasSelectedCustomImage,
   parseShareUrl,
   ShareableOutputSettings,
@@ -79,7 +87,9 @@ const presetSpecificControls = document.getElementById('presetSpecificControls')
 const leftTabButtons = document.querySelectorAll<HTMLButtonElement>('[data-left-tab]');
 const leftTabAnimation = document.getElementById('leftTabAnimation') as HTMLElement;
 const leftTabLogo = document.getElementById('leftTabLogo') as HTMLElement;
+const leftTabAudio = document.getElementById('leftTabAudio') as HTMLElement;
 const logoTabIndicator = document.getElementById('logoTabIndicator') as HTMLElement;
+const audioTabIndicator = document.getElementById('audioTabIndicator') as HTMLElement;
 
 const btnLogoModeOff = document.getElementById('btnLogoModeOff') as HTMLButtonElement;
 const btnLogoModeImage = document.getElementById('btnLogoModeImage') as HTMLButtonElement;
@@ -115,6 +125,26 @@ const inputLogoShadowBlur = document.getElementById('inputLogoShadowBlur') as HT
 const valLogoShadowBlur = document.getElementById('valLogoShadowBlur') as HTMLElement;
 
 const scrubberOverlayRange = document.getElementById('scrubberOverlayRange') as HTMLElement;
+const scrubberAudioRange = document.getElementById('scrubberAudioRange') as HTMLElement;
+
+// 効果音（SE）要素
+const btnAudioModeOff = document.getElementById('btnAudioModeOff') as HTMLButtonElement;
+const btnAudioModeOn = document.getElementById('btnAudioModeOn') as HTMLButtonElement;
+const audioUploadBox = document.getElementById('audioUploadBox') as HTMLElement;
+const btnUploadAudio = document.getElementById('btnUploadAudio') as HTMLButtonElement;
+const inputAudioFile = document.getElementById('inputAudioFile') as HTMLInputElement;
+const audioFilePreview = document.getElementById('audioFilePreview') as HTMLElement;
+const audioFileName = document.getElementById('audioFileName') as HTMLElement;
+const audioFileDuration = document.getElementById('audioFileDuration') as HTMLElement;
+const btnClearAudio = document.getElementById('btnClearAudio') as HTMLButtonElement;
+const audioMissingFileNotice = document.getElementById('audioMissingFileNotice') as HTMLElement;
+const audioSettingsGroup = document.getElementById('audioSettingsGroup') as HTMLElement;
+const btnResetAudioOffset = document.getElementById('btnResetAudioOffset') as HTMLButtonElement;
+const inputAudioOffset = document.getElementById('inputAudioOffset') as HTMLInputElement;
+const valAudioOffset = document.getElementById('valAudioOffset') as HTMLElement;
+const inputAudioVolume = document.getElementById('inputAudioVolume') as HTMLInputElement;
+const valAudioVolume = document.getElementById('valAudioVolume') as HTMLElement;
+const audioTailFadeNotice = document.getElementById('audioTailFadeNotice') as HTMLElement;
 
 const outputFormatInfo = document.getElementById('outputFormatInfo') as HTMLElement;
 const selectResolution = document.getElementById('selectResolution') as HTMLSelectElement;
@@ -176,6 +206,9 @@ const engine = new AnimationEngine(
   stateStore.getCurrentOptions()
 );
 
+// 効果音プレビュー再生コントローラ
+const audioPreviewPlayer = new AudioPreviewPlayer();
+
 // スキーマ駆動パラメータパネルの初期化
 const presetParamsPanel = new PresetParamsPanel(presetSpecificControls, {
   onOptionChange: (key, value) => {
@@ -227,12 +260,14 @@ function init() {
       restored.presetId,
       restored.options,
       restored.isColorCustomized,
-      restored.logoOverlay
+      restored.logoOverlay,
+      restored.audioEffect
     );
     if (applied) {
       engine.setPreset(applied.preset, applied.options);
     }
     engine.setLogoOverlay(stateStore.getLogoOverlay());
+    audioPreviewPlayer.setOptions(stateStore.getAudioEffect());
     applyOutputSettingsToUIAndEngine(restored.output);
   }
 
@@ -240,10 +275,12 @@ function init() {
   renderColorThemes();
   syncOptionsToUI();
   syncLogoOverlayToUI();
+  syncAudioEffectToUI();
   presetParamsPanel.render(stateStore.getCurrentPreset().params, stateStore.getCurrentOptions());
   engine.init({
     onFrameUpdate: handleFrameUpdate,
     onPlayStateChange: handlePlayStateChange,
+    onPlaybackEvent: handlePlaybackEvent,
   });
   updateCanvasResBadge();
   updateObsPanel();
@@ -252,11 +289,15 @@ function init() {
   void checkAndNotifyBrowserSupport();
 
   if (restored.hasShareParams) {
-    showToast(
-      restored.needsCustomImageNotice
-        ? 'URLから設定を読み込みました（※カスタム画像は再選択してください）'
-        : 'URLから設定を読み込みました'
-    );
+    if (restored.needsCustomImageNotice && restored.needsCustomAudioNotice) {
+      showToast('URLから設定を読み込みました（※カスタム画像・音声ファイルは再選択してください）');
+    } else if (restored.needsCustomImageNotice) {
+      showToast('URLから設定を読み込みました（※カスタム画像は再選択してください）');
+    } else if (restored.needsCustomAudioNotice) {
+      showToast('URLから設定を読み込みました（※音声ファイルは再選択してください）');
+    } else {
+      showToast('URLから設定を読み込みました');
+    }
   }
 }
 
@@ -438,7 +479,64 @@ function syncLogoOverlayToUI() {
   }
 }
 
-function setLeftTab(tab: 'animation' | 'logo') {
+function formatSignedSeconds(value: number): string {
+  const fixed = value.toFixed(2);
+  return value > 0 ? `+${fixed}s` : `${fixed}s`;
+}
+
+// 効果音（SE）設定を UI・タブインジケーター・シークバー区間に同期
+function syncAudioEffectToUI() {
+  const audio = stateStore.getAudioEffect();
+  const durationSec = engine.getDurationSec();
+
+  btnAudioModeOff.classList.toggle('active', !audio.enabled);
+  btnAudioModeOn.classList.toggle('active', audio.enabled);
+  audioTabIndicator.style.display = audio.enabled ? 'inline-block' : 'none';
+  audioSettingsGroup.style.display = audio.enabled ? 'flex' : 'none';
+  audioMissingFileNotice.style.display = audio.enabled && !audio.buffer ? 'block' : 'none';
+
+  if (audio.buffer) {
+    audioFilePreview.style.display = 'flex';
+    audioFileName.textContent = audio.fileName || '音声ファイル';
+    audioFileDuration.textContent = `${audio.buffer.duration.toFixed(2)}s / ${audio.buffer.numberOfChannels}ch`;
+  } else {
+    audioFilePreview.style.display = 'none';
+  }
+
+  const seDuration = audio.buffer ? audio.buffer.duration : 2.0;
+  const minOffset = -Math.min(
+    Math.abs(AUDIO_OFFSET_MIN),
+    Math.max(2.0, Math.ceil(seDuration * 20) / 20)
+  );
+  const maxOffset = Math.min(AUDIO_OFFSET_MAX, Math.max(durationSec, Math.abs(audio.offsetSec)));
+  inputAudioOffset.min = minOffset.toFixed(2);
+  inputAudioOffset.max = maxOffset.toFixed(2);
+  inputAudioOffset.value = audio.offsetSec.toFixed(2);
+  valAudioOffset.textContent = formatSignedSeconds(audio.offsetSec);
+
+  const volPct = Math.round(audio.volume * 100);
+  inputAudioVolume.value = String(volPct);
+  valAudioVolume.textContent = `${volPct}%`;
+
+  const hasActiveAudio = Boolean(audio.enabled && audio.buffer);
+
+  if (hasActiveAudio && audio.buffer && durationSec > 0) {
+    const win = computeAudioPlaybackWindow(audio.buffer.duration, audio.offsetSec, durationSec);
+    audioTailFadeNotice.style.display = win.isTruncatedAtEnd ? 'block' : 'none';
+    if (win.isPlayable) {
+      scrubberAudioRange.style.display = 'block';
+      scrubberAudioRange.style.left = `${(win.timelineStartSec / durationSec) * 100}%`;
+      scrubberAudioRange.style.width = `${(win.playDurationSec / durationSec) * 100}%`;
+    } else {
+      scrubberAudioRange.style.display = 'none';
+    }
+  } else {
+    audioTailFadeNotice.style.display = 'none';
+    scrubberAudioRange.style.display = 'none';
+  }
+}
+
+function setLeftTab(tab: 'animation' | 'logo' | 'audio') {
   leftTabButtons.forEach((btn) => {
     const isActive = btn.dataset.leftTab === tab;
     btn.classList.toggle('active', isActive);
@@ -446,6 +544,7 @@ function setLeftTab(tab: 'animation' | 'logo') {
   });
   leftTabAnimation.style.display = tab === 'animation' ? 'flex' : 'none';
   leftTabLogo.style.display = tab === 'logo' ? 'flex' : 'none';
+  leftTabAudio.style.display = tab === 'audio' ? 'flex' : 'none';
 }
 
 // フレーム更新イベント
@@ -474,6 +573,15 @@ function handlePlayStateChange(isPlaying: boolean) {
   } else {
     iconPlay.style.display = 'block';
     iconPause.style.display = 'none';
+  }
+}
+
+// 再生・ループ・一時停止・シークに連動する効果音プレビュー同期
+function handlePlaybackEvent(type: PlaybackEventType, currentTimeSec: number) {
+  if (type === 'play' || type === 'loop') {
+    audioPreviewPlayer.startAtTimelineTime(currentTimeSec, engine.getDurationSec());
+  } else {
+    audioPreviewPlayer.stop();
   }
 }
 
@@ -716,9 +824,64 @@ function setupEventListeners() {
   // 左パネルタブ切り替え
   leftTabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tab = btn.dataset.leftTab === 'logo' ? 'logo' : 'animation';
+      const raw = btn.dataset.leftTab;
+      const tab = raw === 'logo' ? 'logo' : raw === 'audio' ? 'audio' : 'animation';
       setLeftTab(tab);
     });
+  });
+
+  // 効果音（SE）設定
+  const applyAudioEffectPatch = (patch: Partial<AudioEffectOptions>) => {
+    const updated = stateStore.updateAudioEffect(patch);
+    audioPreviewPlayer.setOptions(updated);
+    syncAudioEffectToUI();
+  };
+
+  btnAudioModeOff.addEventListener('click', () => {
+    applyAudioEffectPatch({ enabled: false });
+  });
+
+  btnAudioModeOn.addEventListener('click', () => {
+    applyAudioEffectPatch({ enabled: true });
+  });
+
+  const loadAudioFile = async (file: File) => {
+    try {
+      const buffer = await readAudioFile(file);
+      applyAudioEffectPatch({ buffer, fileName: file.name, enabled: true });
+      showToast(`効果音「${file.name}」を読み込みました (${buffer.duration.toFixed(2)}秒)`);
+    } catch (err: any) {
+      showToast(err?.message || '音声ファイルの読み込みに失敗しました');
+    }
+  };
+
+  btnUploadAudio.addEventListener('click', () => inputAudioFile.click());
+  inputAudioFile.addEventListener('change', (e) => {
+    const files = (e.target as HTMLInputElement).files;
+    if (files && files.length > 0) {
+      void loadAudioFile(files[0]);
+    }
+  });
+  setupDropZone(audioUploadBox, (file) => {
+    void loadAudioFile(file);
+  });
+
+  btnClearAudio.addEventListener('click', () => {
+    inputAudioFile.value = '';
+    applyAudioEffectPatch({ buffer: null, fileName: '' });
+    showToast('効果音ファイルを解除しました');
+  });
+
+  inputAudioOffset.addEventListener('input', () => {
+    applyAudioEffectPatch({ offsetSec: parseFloat(inputAudioOffset.value) });
+  });
+
+  btnResetAudioOffset.addEventListener('click', () => {
+    applyAudioEffectPatch({ offsetSec: 0 });
+  });
+
+  inputAudioVolume.addEventListener('input', () => {
+    applyAudioEffectPatch({ volume: parseInt(inputAudioVolume.value, 10) / 100 });
   });
 
   // ロゴオーバーレイ設定
@@ -832,6 +995,7 @@ function setupEventListeners() {
     valDuration.textContent = `${dur.toFixed(1)} 秒`;
     const fps = parseInt(selectFps.value, 10) as 30 | 60;
     engine.setConfig(fps, dur);
+    syncAudioEffectToUI();
   });
 
   inputBitrate.addEventListener('input', () => {
@@ -882,23 +1046,30 @@ function setupEventListeners() {
     const preset = stateStore.getCurrentPreset();
     const options = stateStore.getCurrentOptions();
     const logoOverlay = stateStore.getLogoOverlay();
+    const audioEffect = stateStore.getAudioEffect();
     const baseUrl = `${window.location.origin}${window.location.pathname}`;
     const shareUrl = buildShareUrl(baseUrl, preset, {
       presetId: stateStore.getCurrentPresetId(),
       options,
       output: getCurrentOutputSettings(),
       logoOverlay,
+      audioEffect,
     });
     const includesCustomImage = hasSelectedCustomImage(preset, options, logoOverlay);
+    const includesCustomAudio = hasSelectedCustomAudio(audioEffect);
 
     navigator.clipboard
       .writeText(shareUrl)
       .then(() => {
-        showToast(
-          includesCustomImage
-            ? '設定URLをコピーしました（※カスタム画像はURLに含まれません）'
-            : '設定URLをコピーしました！'
-        );
+        if (includesCustomImage && includesCustomAudio) {
+          showToast('設定URLをコピーしました（※カスタム画像・音声ファイルはURLに含まれません）');
+        } else if (includesCustomImage) {
+          showToast('設定URLをコピーしました（※カスタム画像はURLに含まれません）');
+        } else if (includesCustomAudio) {
+          showToast('設定URLをコピーしました（※音声ファイルはURLに含まれません）');
+        } else {
+          showToast('設定URLをコピーしました！');
+        }
       })
       .catch(() => {
         showToast('URLのコピーに失敗しました');
@@ -1038,7 +1209,8 @@ async function startExport() {
         exportPercentText.textContent = `${ev.progressPercent}%`;
         exportProgressBar.style.width = `${ev.progressPercent}%`;
       },
-      stateStore.getLogoOverlay()
+      stateStore.getLogoOverlay(),
+      stateStore.getAudioEffect()
     );
 
     if (exportPipeline !== pipeline) {
@@ -1058,7 +1230,9 @@ async function startExport() {
 
     const sizeMb = (result.filesizeBytes / (1024 * 1024)).toFixed(2);
     exportResultFileInfo.textContent = `サイズ: ${sizeMb} MB (${result.width}×${result.height}, ${result.fps}fps)`;
-    exportResultLayoutInfo.textContent = '形式: 横並びトラックマット (WebM)';
+    exportResultLayoutInfo.textContent = result.hasAudio
+      ? '形式: 横並びトラックマット (WebM / 音声あり)'
+      : '形式: 横並びトラックマット (WebM)';
 
     btnDownloadExport.href = result.downloadUrl;
     btnDownloadExport.download = result.filename;

@@ -1,9 +1,14 @@
-import { LogoOverlayOptions, PresetPlugin } from '../types';
+import { AudioEffectOptions, LogoOverlayOptions, PresetPlugin } from '../types';
 import { ColorPalette } from '../ui/colorThemes';
 import {
   DEFAULT_LOGO_OVERLAY_OPTIONS,
   LOGO_OVERLAY_MIN_DURATION,
 } from '../engine/LogoOverlayRenderer';
+import {
+  AUDIO_OFFSET_MAX,
+  AUDIO_OFFSET_MIN,
+  DEFAULT_AUDIO_EFFECT_OPTIONS,
+} from '../engine/AudioEffectRenderer';
 
 const COLOR_KEYS = [
   'primaryColor',
@@ -47,6 +52,7 @@ export class PresetStateStore {
   private sharedPalette: ColorPalette | null = null;
   private activeColorThemeId: string | null = null;
   private logoOverlay: LogoOverlayOptions = { ...DEFAULT_LOGO_OVERLAY_OPTIONS };
+  private audioEffect: AudioEffectOptions = { ...DEFAULT_AUDIO_EFFECT_OPTIONS };
 
   constructor(presets: Map<string, PresetPlugin<any>>, initialPresetId: string) {
     const initialPreset = presets.get(initialPresetId);
@@ -147,7 +153,8 @@ export class PresetStateStore {
     presetId: string,
     restoredOptions: Record<string, any>,
     isColorCustomized: boolean,
-    restoredLogoOverlay?: LogoOverlayOptions
+    restoredLogoOverlay?: LogoOverlayOptions,
+    restoredAudioEffect?: AudioEffectOptions
   ): { preset: PresetPlugin<any>; options: Record<string, any> } | null {
     const preset = this.presets.get(presetId);
     if (!preset) {
@@ -168,6 +175,15 @@ export class PresetStateStore {
         ...DEFAULT_LOGO_OVERLAY_OPTIONS,
         ...restoredLogoOverlay,
         image: null,
+      };
+    }
+
+    if (restoredAudioEffect) {
+      this.audioEffect = {
+        ...DEFAULT_AUDIO_EFFECT_OPTIONS,
+        ...restoredAudioEffect,
+        buffer: null,
+        fileName: '',
       };
     }
 
@@ -221,5 +237,25 @@ export class PresetStateStore {
 
   public resetLogoOverlayPosition(): LogoOverlayOptions {
     return this.updateLogoOverlay({ offsetX: 0, offsetY: 0 });
+  }
+
+  public getAudioEffect(): AudioEffectOptions {
+    return { ...this.audioEffect };
+  }
+
+  /**
+   * 全プリセット共通の効果音（SE）設定を更新する
+   */
+  public updateAudioEffect(patch: Partial<AudioEffectOptions>): AudioEffectOptions {
+    const next: AudioEffectOptions = {
+      ...this.audioEffect,
+      ...patch,
+    };
+
+    next.offsetSec = round2(Math.min(AUDIO_OFFSET_MAX, Math.max(AUDIO_OFFSET_MIN, next.offsetSec)));
+    next.volume = round2(Math.min(1, Math.max(0, next.volume)));
+
+    this.audioEffect = next;
+    return { ...this.audioEffect };
   }
 }

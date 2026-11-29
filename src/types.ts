@@ -77,6 +77,16 @@ export interface LogoOverlayOptions {
   shadowBlur: number;
 }
 
+export interface AudioEffectOptions {
+  enabled: boolean;
+  buffer: AudioBuffer | null;
+  fileName: string;
+  /** 動画開始に対する再生開始オフセット秒 (-5.00 〜 +5.00, 負値=先頭トリム, 正値=遅延) */
+  offsetSec: number;
+  /** 音量 (0.00 〜 1.00) */
+  volume: number;
+}
+
 export interface ParamVisibilityCondition<T> {
   key: keyof T & string;
   equals: unknown;

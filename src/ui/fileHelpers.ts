@@ -19,6 +19,36 @@ export function readImageFile(
   reader.readAsDataURL(file);
 }
 
+const AUDIO_FILE_EXT_RE = /\.(wav|mp3|ogg|oga|m4a|aac|flac|webm|opus)$/i;
+
+/**
+ * 音声ファイルを読み込み Web Audio API でデコードして AudioBuffer として返す共通ヘルパー
+ */
+export async function readAudioFile(file: File): Promise<AudioBuffer> {
+  const isAudioMime = file.type.startsWith('audio/') || file.type === 'video/webm';
+  const isAudioExt = AUDIO_FILE_EXT_RE.test(file.name);
+  if (!isAudioMime && !isAudioExt) {
+    throw new Error('音声ファイル（WAV / MP3 / OGG 等）を選択してください。');
+  }
+
+  const AudioContextCtor =
+    window.AudioContext ||
+    (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextCtor) {
+    throw new Error('このブラウザは Web Audio API に対応していません。');
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const audioCtx = new AudioContextCtor();
+  try {
+    return await audioCtx.decodeAudioData(arrayBuffer);
+  } catch {
+    throw new Error('音声ファイルのデコードに失敗しました。別のファイルをお試しください。');
+  } finally {
+    await audioCtx.close().catch(() => {});
+  }
+}
+
 /**
  * ドラッグ＆ドロップ領域の共通セットアップ
  */

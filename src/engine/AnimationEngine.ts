@@ -4,9 +4,12 @@ import { DEFAULT_LOGO_OVERLAY_OPTIONS, renderLogoOverlay } from './LogoOverlayRe
 export type BackgroundMode =
   'checkerboard' | 'black' | 'green' | 'scene_sim' | 'matte' | 'side_by_side';
 
+export type PlaybackEventType = 'play' | 'pause' | 'loop' | 'seek';
+
 export interface EngineEvents {
   onFrameUpdate?: (frame: number, progress: number, totalFrames: number, fps: number) => void;
   onPlayStateChange?: (isPlaying: boolean) => void;
+  onPlaybackEvent?: (type: PlaybackEventType, currentTimeSec: number) => void;
 }
 
 export class AnimationEngine {
@@ -234,13 +237,24 @@ export class AnimationEngine {
       this.currentFrame = 0;
     }
 
+    if (this.events.onPlaybackEvent) {
+      this.events.onPlaybackEvent('play', this.currentFrame / this.fps);
+    }
+
     const intervalMs = 1000 / this.fps;
     let expectedTime = performance.now() + intervalMs;
 
     const tick = () => {
       if (!this.isPlaying) return;
 
+      const prevFrame = this.currentFrame;
       this.stepFrame(1);
+
+      if (this.isLooping && prevFrame >= this.totalFrames - 1 && this.currentFrame === 0) {
+        if (this.events.onPlaybackEvent) {
+          this.events.onPlaybackEvent('loop', 0);
+        }
+      }
 
       if (!this.isLooping && this.currentFrame >= this.totalFrames - 1) {
         this.pause();
@@ -280,6 +294,9 @@ export class AnimationEngine {
     if (this.events.onPlayStateChange) {
       this.events.onPlayStateChange(false);
     }
+    if (this.events.onPlaybackEvent) {
+      this.events.onPlaybackEvent('pause', this.currentFrame / this.fps);
+    }
   }
 
   public togglePlay() {
@@ -292,6 +309,9 @@ export class AnimationEngine {
 
   public seekToFrame(frameIndex: number) {
     this.currentFrame = Math.max(0, Math.min(this.totalFrames - 1, frameIndex));
+    if (this.events.onPlaybackEvent) {
+      this.events.onPlaybackEvent('seek', this.currentFrame / this.fps);
+    }
     this.renderCurrentFrame();
   }
 

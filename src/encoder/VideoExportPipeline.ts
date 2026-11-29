@@ -1,8 +1,15 @@
-import { Output, WebMOutputFormat, BufferTarget, CanvasSource } from 'mediabunny';
-import { ExportConfig, LogoOverlayOptions, PresetPlugin } from '../types';
+import {
+  AudioBufferSource,
+  BufferTarget,
+  CanvasSource,
+  Output,
+  WebMOutputFormat,
+} from 'mediabunny';
+import { AudioEffectOptions, ExportConfig, LogoOverlayOptions, PresetPlugin } from '../types';
 import { TrackMatteRenderer } from '../renderer/TrackMatteRenderer';
 import { renderLogoOverlay } from '../engine/LogoOverlayRenderer';
-import { checkBrowserExportSupport } from './browserSupport';
+import { renderAudioEffectToBuffer } from '../engine/AudioEffectRenderer';
+import { checkAudioOpusSupport, checkBrowserExportSupport } from './browserSupport';
 
 export interface ExportProgressEvent {
   currentFrame: number;
@@ -21,6 +28,7 @@ export interface ExportResult {
   height: number;
   durationSec: number;
   fps: number;
+  hasAudio: boolean;
 }
 
 export class VideoExportPipeline {
@@ -40,7 +48,8 @@ export class VideoExportPipeline {
     options: any,
     config: ExportConfig,
     onProgress: (ev: ExportProgressEvent) => void,
-    logoOverlay?: LogoOverlayOptions
+    logoOverlay?: LogoOverlayOptions,
+    audioEffect?: AudioEffectOptions
   ): Promise<ExportResult> {
     this.isAborted = false;
 
@@ -55,6 +64,26 @@ export class VideoExportPipeline {
     const baseHeight = config.resolution.height;
     const totalFrames = Math.max(2, Math.round(durationSec * fps));
     const bitrate = bitrateMbps * 1_000_000;
+
+    const shouldIncludeAudio = Boolean(audioEffect?.enabled && audioEffect?.buffer);
+    let renderedAudioBuffer: AudioBuffer | null = null;
+    if (shouldIncludeAudio && audioEffect) {
+      const supportsOpus = await checkAudioOpusSupport();
+      if (!supportsOpus) {
+        throw new Error(
+          'このブラウザは WebM 音声（Opus）エンコードに対応していません。効果音を OFF にすると映像のみで書き出せます。'
+        );
+      }
+
+      onProgress({
+        currentFrame: 0,
+        totalFrames,
+        progressPercent: 0,
+        stage: 'rendering',
+        statusMessage: '効果音トラックをレンダリングしています...',
+      });
+      renderedAudioBuffer = await renderAudioEffectToBuffer(audioEffect, durationSec);
+    }
 
     const outputWidth = baseWidth * 2;
     const outputHeight = baseHeight;
@@ -78,6 +107,15 @@ export class VideoExportPipeline {
     });
 
     output.addVideoTrack(videoSource);
+
+    let audioSource: AudioBufferSource | null = null;
+    if (renderedAudioBuffer) {
+      audioSource = new AudioBufferSource({
+        codec: 'opus',
+        bitrate: 128_000,
+      });
+      output.addAudioTrack(audioSource);
+    }
 
     onProgress({
       currentFrame: 0,
@@ -129,6 +167,20 @@ export class VideoExportPipeline {
         }
       }
 
+      if (audioSource && renderedAudioBuffer) {
+        if (this.isAborted) {
+          throw new Error('エクスポートがユーザーにより中止されました。');
+        }
+        onProgress({
+          currentFrame: totalFrames,
+          totalFrames,
+          progressPercent: 96,
+          stage: 'encoding',
+          statusMessage: '効果音トラック (Opus) をエンコード中...',
+        });
+        await audioSource.add(renderedAudioBuffer);
+      }
+
       onProgress({
         currentFrame: totalFrames,
         totalFrames,
@@ -169,6 +221,7 @@ export class VideoExportPipeline {
         height: outputHeight,
         durationSec,
         fps,
+        hasAudio: Boolean(audioSource),
       };
     } catch (err: any) {
       // エラー時はリソース解放

@@ -273,4 +273,44 @@ describe('urlShare', () => {
       expect(clamped.output.bitrateMbps).toBe(40);
     }
   );
+
+  it('効果音（SE）設定が往復復元でき、音声ファイル再選択案内フラグが立つこと', () => {
+    const hexPreset = PRESET_MAP.get('hex')!;
+    const mockBuffer = { duration: 1.5, numberOfChannels: 2 } as AudioBuffer;
+    const url = buildShareUrl(BASE_URL, hexPreset, {
+      presetId: 'hex',
+      options: { ...hexPreset.defaultOptions },
+      output: { ...DEFAULT_OUTPUT_SETTINGS },
+      audioEffect: {
+        enabled: true,
+        buffer: mockBuffer,
+        fileName: 'whoosh.wav',
+        offsetSec: -0.35,
+        volume: 0.65,
+      },
+    });
+
+    const parsedUrl = new URL(url);
+    expect(parsedUrl.searchParams.get('se')).toBe('1');
+    expect(parsedUrl.searchParams.get('se.offset')).toBe('-0.35');
+    expect(parsedUrl.searchParams.get('se.vol')).toBe('0.65');
+
+    const restored = parseShareUrl(parsedUrl.search, PRESET_MAP, 'hex');
+    expect(restored.hasShareParams).toBe(true);
+    expect(restored.needsCustomAudioNotice).toBe(true);
+    expect(restored.audioEffect).toEqual({
+      enabled: true,
+      buffer: null,
+      fileName: '',
+      offsetSec: -0.35,
+      volume: 0.65,
+    });
+  });
+
+  it('効果音（SE）の不正なクエリ値を安全にクランプ・無視すること', () => {
+    const restored = parseShareUrl('?preset=hex&se=1&se.offset=-99&se.vol=5', PRESET_MAP, 'hex');
+    expect(restored.audioEffect.enabled).toBe(true);
+    expect(restored.audioEffect.offsetSec).toBe(-5);
+    expect(restored.audioEffect.volume).toBe(1);
+  });
 });
