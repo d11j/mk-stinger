@@ -61,7 +61,7 @@ const lblCurrentTime = document.getElementById('lblCurrentTime') as HTMLElement;
 const lblTotalTime = document.getElementById('lblTotalTime') as HTMLElement;
 const lblFrameBadge = document.getElementById('lblFrameBadge') as HTMLElement;
 const canvasResBadge = document.getElementById('canvasResBadge') as HTMLElement;
-const btnBgSideBySide = document.getElementById('btnBgSideBySide') as HTMLButtonElement;
+const bgSideBySideRatio = document.getElementById('bgSideBySideRatio') as HTMLElement;
 
 const presetList = document.getElementById('presetList') as HTMLDivElement;
 const presetDescription = document.getElementById('presetDescription') as HTMLDivElement;
@@ -146,7 +146,7 @@ const inputAudioVolume = document.getElementById('inputAudioVolume') as HTMLInpu
 const valAudioVolume = document.getElementById('valAudioVolume') as HTMLElement;
 const audioTailFadeNotice = document.getElementById('audioTailFadeNotice') as HTMLElement;
 
-const outputFormatInfo = document.getElementById('outputFormatInfo') as HTMLElement;
+const outputFormatRes = document.getElementById('outputFormatRes') as HTMLElement;
 const selectResolution = document.getElementById('selectResolution') as HTMLSelectElement;
 const selectFps = document.getElementById('selectFps') as HTMLSelectElement;
 const inputDuration = document.getElementById('inputDuration') as HTMLInputElement;
@@ -155,7 +155,7 @@ const inputBitrate = document.getElementById('inputBitrate') as HTMLInputElement
 const valBitrate = document.getElementById('valBitrate') as HTMLElement;
 
 const obsFilename = document.getElementById('obsFilename') as HTMLElement;
-const obsOutputResolution = document.getElementById('obsOutputResolution') as HTMLElement;
+const obsOutputResValue = document.getElementById('obsOutputResValue') as HTMLElement;
 const btnCopyObsConfig = document.getElementById('btnCopyObsConfig') as HTMLButtonElement;
 
 const guideToggle = document.getElementById('guideToggle') as HTMLElement;
@@ -172,6 +172,7 @@ const btnCloseBrowserSupportBanner = document.getElementById(
 ) as HTMLButtonElement;
 const exportModal = document.getElementById('exportModal') as HTMLElement;
 const exportStatusText = document.getElementById('exportStatusText') as HTMLElement;
+const exportFrameProgress = document.getElementById('exportFrameProgress') as HTMLElement;
 const exportPercentText = document.getElementById('exportPercentText') as HTMLElement;
 const exportProgressBar = document.getElementById('exportProgressBar') as HTMLElement;
 const exportDetailsBox = document.getElementById('exportDetailsBox') as HTMLElement;
@@ -184,7 +185,7 @@ const licenseModal = document.getElementById('licenseModal') as HTMLElement;
 const btnCloseLicense = document.getElementById('btnCloseLicense') as HTMLButtonElement;
 const exportResultArea = document.getElementById('exportResultArea') as HTMLElement;
 const exportVideoPreview = document.getElementById('exportVideoPreview') as HTMLVideoElement;
-const exportResultFileInfo = document.getElementById('exportResultFileInfo') as HTMLElement;
+const exportResultFileMeta = document.getElementById('exportResultFileMeta') as HTMLElement;
 const exportResultLayoutInfo = document.getElementById('exportResultLayoutInfo') as HTMLElement;
 const btnCancelExport = document.getElementById('btnCancelExport') as HTMLButtonElement;
 const btnDownloadExport = document.getElementById('btnDownloadExport') as HTMLAnchorElement;
@@ -231,7 +232,7 @@ function applyOutputSettingsToUIAndEngine(output: ShareableOutputSettings) {
   selectResolution.value = output.resolutionKey;
   selectFps.value = String(output.fps);
   inputDuration.value = output.durationSec.toFixed(1);
-  valDuration.textContent = `${output.durationSec.toFixed(1)} 秒`;
+  valDuration.textContent = `${output.durationSec.toFixed(1)}s`;
   inputBitrate.value = String(output.bitrateMbps);
   valBitrate.textContent = `${output.bitrateMbps} Mbps`;
 
@@ -312,22 +313,37 @@ async function checkAndNotifyBrowserSupport() {
   }
 }
 
-// プリセットカードのレンダリング
+// プリセットカードの初期レンダリング（翻訳状態を維持するため切替時は DOM 再生成しない）
 function renderPresetCards() {
-  const activePresetId = stateStore.getCurrentPresetId();
   presetList.innerHTML = '';
   for (const preset of ALL_PRESETS) {
     const card = document.createElement('div');
-    card.className = `preset-card ${preset.id === activePresetId ? 'active' : ''}`;
-    card.innerHTML = `
-      <div class="preset-card-title">${preset.name}</div>
-      <div class="preset-card-desc">${preset.category}</div>
-    `;
+    card.className = 'preset-card';
+    card.dataset.presetId = preset.id;
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'preset-card-title notranslate';
+    titleEl.translate = false;
+    titleEl.textContent = preset.name;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'preset-card-desc';
+    descEl.textContent = preset.category;
+
+    card.append(titleEl, descEl);
     card.addEventListener('click', () => {
       selectPreset(preset.id);
     });
     presetList.appendChild(card);
   }
+  updateActivePresetCardUI();
+}
+
+function updateActivePresetCardUI() {
+  const activePresetId = stateStore.getCurrentPresetId();
+  presetList.querySelectorAll<HTMLElement>('.preset-card').forEach((card) => {
+    card.classList.toggle('active', card.dataset.presetId === activePresetId);
+  });
   presetDescription.textContent = stateStore.getCurrentPreset().description;
 }
 
@@ -336,7 +352,7 @@ function selectPreset(presetId: string) {
   if (!result) return;
 
   engine.setPreset(result.preset, result.options);
-  renderPresetCards();
+  updateActivePresetCardUI();
   syncOptionsToUI();
   presetParamsPanel.render(result.preset.params, result.options);
   updateObsPanel();
@@ -366,7 +382,8 @@ function renderColorThemes() {
     }
 
     const name = document.createElement('span');
-    name.className = 'color-theme-name';
+    name.className = 'color-theme-name notranslate';
+    name.translate = false;
     name.textContent = theme.name;
 
     btn.append(swatches, name);
@@ -592,16 +609,17 @@ function getOutputFilename(): string {
   return `stinger_${stateStore.getCurrentPresetId()}_${resKey}_${fps}fps.webm`;
 }
 
-// OBS設定パネル・出力形式表示の更新
+// OBS設定パネル・出力形式表示の更新（翻訳保護のため数値・ファイル名ノードのみ更新）
 function updateObsPanel() {
   const resKey = selectResolution.value as ResolutionPreset;
   const res = RESOLUTIONS[resKey];
   const outputWidth = res.width * 2;
   const outputHeight = res.height;
+  const resText = `${outputWidth}×${outputHeight}`;
 
-  outputFormatInfo.textContent = `トラックマット WebM (VP9 / ${outputWidth}×${outputHeight})`;
+  outputFormatRes.textContent = resText;
   obsFilename.textContent = getOutputFilename();
-  obsOutputResolution.textContent = `${outputWidth}×${outputHeight} (横並び)`;
+  obsOutputResValue.textContent = resText;
 }
 
 function formatAspectRatio(width: number, height: number): string {
@@ -626,7 +644,7 @@ function updateCanvasResBadge() {
 
   previewCanvas.style.aspectRatio = `${displayWidth} / ${displayHeight}`;
   canvasResBadge.textContent = `${displayWidth}×${displayHeight} (${formatAspectRatio(displayWidth, displayHeight)})`;
-  btnBgSideBySide.textContent = `全体 ${formatAspectRatio(res.width * 2, res.height)}`;
+  bgSideBySideRatio.textContent = formatAspectRatio(res.width * 2, res.height);
 }
 
 // 背景モード切り替え
@@ -726,6 +744,8 @@ function setupEventListeners() {
         file,
         (img) => {
           engine.setCustomSceneImage(scene, img);
+          fileNameEl.translate = false;
+          fileNameEl.classList.add('notranslate');
           fileNameEl.textContent = file.name;
           clearBtn.style.display = 'inline-flex';
           showToast(`Scene ${scene} に「${file.name}」を設定しました`);
@@ -746,6 +766,8 @@ function setupEventListeners() {
     clearBtn.addEventListener('click', () => {
       engine.setCustomSceneImage(scene, null);
       fileInput.value = '';
+      fileNameEl.translate = true;
+      fileNameEl.classList.remove('notranslate');
       fileNameEl.textContent = 'デフォルト';
       clearBtn.style.display = 'none';
       showToast(`Scene ${scene} をデフォルトに戻しました`);
@@ -992,7 +1014,7 @@ function setupEventListeners() {
 
   inputDuration.addEventListener('input', () => {
     const dur = parseFloat(inputDuration.value);
-    valDuration.textContent = `${dur.toFixed(1)} 秒`;
+    valDuration.textContent = `${dur.toFixed(1)}s`;
     const fps = parseInt(selectFps.value, 10) as 30 | 60;
     engine.setConfig(fps, dur);
     syncAudioEffectToUI();
@@ -1014,7 +1036,7 @@ function setupEventListeners() {
       `- 動画ファイル: ${filename}`,
       `- 出力解像度: ${res.width * 2}×${res.height} (横並び)`,
       `- トラックマットを使用する: チェック (有効)`,
-      `- マットレイアウト: 同じファイル、並べて表示（左: 透過映像、右: マスク）`,
+      `- マットレイアウト: 同じファイルを並べて表示（左: 透過映像、右: マスク）`,
     ].join('\n');
 
     navigator.clipboard.writeText(configText).then(() => {
@@ -1148,6 +1170,7 @@ function showToast(message: string) {
 function showExportModal() {
   exportModal.classList.add('show');
   exportStatusText.textContent = 'レンダリング準備中...';
+  exportFrameProgress.textContent = '';
   exportProgressBar.style.width = '0%';
   exportProgressBar.style.background = '';
   exportProgressBar.style.backgroundColor = '';
@@ -1196,6 +1219,8 @@ async function startExport() {
   const pipeline = new VideoExportPipeline();
   exportPipeline = pipeline;
 
+  let lastStatusMessage = '';
+
   try {
     const result = await pipeline.exportVideo(
       stateStore.getCurrentPreset(),
@@ -1205,7 +1230,14 @@ async function startExport() {
         if (exportPipeline !== pipeline) {
           return;
         }
-        exportStatusText.textContent = ev.statusMessage;
+        if (ev.statusMessage !== lastStatusMessage) {
+          lastStatusMessage = ev.statusMessage;
+          exportStatusText.textContent = ev.statusMessage;
+        }
+        exportFrameProgress.textContent =
+          ev.stage === 'encoding' && ev.currentFrame > 0
+            ? `(${ev.currentFrame}/${ev.totalFrames})`
+            : '';
         exportPercentText.textContent = `${ev.progressPercent}%`;
         exportProgressBar.style.width = `${ev.progressPercent}%`;
       },
@@ -1219,6 +1251,7 @@ async function startExport() {
 
     // 成功処理
     exportStatusText.textContent = '書き出し完了！';
+    exportFrameProgress.textContent = '';
     exportPercentText.textContent = '100%';
     exportProgressBar.style.width = '100%';
     exportDetailsBox.style.display = 'none';
@@ -1229,7 +1262,7 @@ async function startExport() {
     exportResultArea.style.display = 'flex';
 
     const sizeMb = (result.filesizeBytes / (1024 * 1024)).toFixed(2);
-    exportResultFileInfo.textContent = `サイズ: ${sizeMb} MB (${result.width}×${result.height}, ${result.fps}fps)`;
+    exportResultFileMeta.textContent = `${sizeMb} MB (${result.width}×${result.height}, ${result.fps}fps)`;
     exportResultLayoutInfo.textContent = result.hasAudio
       ? '形式: 横並びトラックマット (WebM / 音声あり)'
       : '形式: 横並びトラックマット (WebM)';
@@ -1250,6 +1283,7 @@ async function startExport() {
       return;
     }
     exportStatusText.textContent = 'エラーが発生しました';
+    exportFrameProgress.textContent = '';
     exportDetailsBox.textContent = `エラー: ${err.message || err}`;
     exportDetailsBox.style.display = 'block';
     exportProgressBar.style.background = '#ef4444';

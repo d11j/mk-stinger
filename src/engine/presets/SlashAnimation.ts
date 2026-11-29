@@ -51,7 +51,6 @@ export const SlashAnimationPlugin: PresetPlugin<SlashPresetOptions> = {
       min: 2,
       max: 10,
       step: 1,
-      unit: '本',
     },
     {
       key: 'angleDeg',

@@ -55,7 +55,7 @@ export const LineWipeAnimationPlugin: PresetPlugin<LineWipePresetOptions> = {
     {
       key: 'bandWidth',
       type: 'range',
-      label: '斜線の幅 (太さ)',
+      label: '斜線の太さ',
       min: 60,
       max: 360,
       step: 10,
@@ -77,7 +77,6 @@ export const LineWipeAnimationPlugin: PresetPlugin<LineWipePresetOptions> = {
       min: 0,
       max: 3,
       step: 1,
-      unit: '本',
     },
     {
       key: 'speedLines',

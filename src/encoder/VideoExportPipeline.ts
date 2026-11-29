@@ -162,7 +162,7 @@ export class VideoExportPipeline {
             totalFrames,
             progressPercent: percent,
             stage: 'encoding',
-            statusMessage: `フレームをエンコード中 (${f + 1}/${totalFrames})...`,
+            statusMessage: 'フレームをエンコード中...',
           });
         }
       }

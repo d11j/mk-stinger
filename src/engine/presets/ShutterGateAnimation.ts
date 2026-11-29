@@ -222,7 +222,6 @@ export const ShutterGateAnimationPlugin: PresetPlugin<ShutterGatePresetOptions> 
       min: 1,
       max: 3,
       step: 1,
-      unit: '層',
     },
     {
       key: 'impactFlash',

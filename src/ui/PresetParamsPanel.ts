@@ -84,7 +84,8 @@ export class PresetParamsPanel {
     label.textContent = field.label;
 
     const valueEl = document.createElement('span');
-    valueEl.className = 'control-value';
+    valueEl.className = 'control-value notranslate';
+    valueEl.translate = false;
     valueEl.textContent = formatRangeValue(field, rawVal);
 
     row.appendChild(label);
@@ -207,10 +208,12 @@ export class PresetParamsPanel {
     metaBox.className = 'param-image-meta';
 
     const fileNameEl = document.createElement('div');
-    fileNameEl.className = 'param-image-name';
+    fileNameEl.className = 'param-image-name notranslate';
+    fileNameEl.translate = false;
 
     const dimEl = document.createElement('div');
-    dimEl.className = 'param-image-dim';
+    dimEl.className = 'param-image-dim notranslate';
+    dimEl.translate = false;
 
     metaBox.appendChild(fileNameEl);
     metaBox.appendChild(dimEl);
