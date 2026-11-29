@@ -77,7 +77,6 @@ export const LineWipeAnimationPlugin: PresetPlugin<LineWipePresetOptions> = {
       min: 0,
       max: 3,
       step: 1,
-      unit: '本',
     },
     {
       key: 'speedLines',

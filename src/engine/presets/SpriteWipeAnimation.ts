@@ -186,7 +186,6 @@ export const SpriteWipeAnimationPlugin: PresetPlugin<SpriteWipePresetOptions> = 
       min: 4,
       max: 36,
       step: 1,
-      unit: '個',
     },
     {
       key: 'spriteScatter',

@@ -18,21 +18,6 @@ interface FieldEntry {
   visibleWhen?: ParamVisibilityCondition<Record<string, any>>;
 }
 
-export function formatRangeNumber(field: RangeParamField<any>, value: number): string {
-  if (field.format === 'percent') {
-    return `${Math.round(value * 100)}%`;
-  }
-  return String(value);
-}
-
-export function hasTranslatableUnit(field: RangeParamField<any>): boolean {
-  if (field.format === 'percent' || !field.unit) {
-    return false;
-  }
-  // ASCII記号・単位（px, °, × 等）はそのまま translate="no"、日本語助数詞（本, 層, 個 等）は分離する
-  return /[^\x20-\x7E°×]/.test(field.unit);
-}
-
 function formatRangeValue(field: RangeParamField<any>, value: number): string {
   if (field.format === 'percent') {
     return `${Math.round(value * 100)}%`;
@@ -99,27 +84,9 @@ export class PresetParamsPanel {
     label.textContent = field.label;
 
     const valueEl = document.createElement('span');
-    valueEl.className = 'control-value';
-
-    let numericValueTarget: HTMLElement;
-    if (hasTranslatableUnit(field)) {
-      const numSpan = document.createElement('span');
-      numSpan.className = 'notranslate';
-      numSpan.translate = false;
-      numSpan.textContent = formatRangeNumber(field, rawVal);
-
-      const unitSpan = document.createElement('span');
-      unitSpan.textContent = field.unit ?? '';
-
-      valueEl.appendChild(numSpan);
-      valueEl.appendChild(unitSpan);
-      numericValueTarget = numSpan;
-    } else {
-      valueEl.classList.add('notranslate');
-      valueEl.translate = false;
-      valueEl.textContent = formatRangeValue(field, rawVal);
-      numericValueTarget = valueEl;
-    }
+    valueEl.className = 'control-value notranslate';
+    valueEl.translate = false;
+    valueEl.textContent = formatRangeValue(field, rawVal);
 
     row.appendChild(label);
     row.appendChild(valueEl);
@@ -134,9 +101,7 @@ export class PresetParamsPanel {
 
     input.addEventListener('input', () => {
       const nextVal = Number(input.value);
-      numericValueTarget.textContent = hasTranslatableUnit(field)
-        ? formatRangeNumber(field, nextVal)
-        : formatRangeValue(field, nextVal);
+      valueEl.textContent = formatRangeValue(field, nextVal);
       this.handleValueChange(field.key, nextVal);
     });
 

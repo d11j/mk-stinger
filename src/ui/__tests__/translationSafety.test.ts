@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { formatRangeNumber, hasTranslatableUnit } from '../PresetParamsPanel';
-import { RangeParamField } from '../../types';
+import { ALL_PRESETS } from '../../engine/presets';
 
 const indexHtml = readFileSync(resolve(process.cwd(), 'index.html'), 'utf-8');
 
@@ -70,33 +69,16 @@ describe('ブラウザ翻訳時の保護マークアップ (Issue #35)', () => {
   });
 });
 
-describe('PresetParamsPanel の単位分離判定', () => {
-  const makeField = (partial: Partial<RangeParamField<any>>): RangeParamField<any> => ({
-    key: 'test',
-    type: 'range',
-    label: 'テスト',
-    min: 0,
-    max: 100,
-    step: 1,
-    ...partial,
-  });
-
-  it('ASCII・記号単位 (px, °, ×, %, 単位なし) は翻訳対象外として一体表示する', () => {
-    expect(hasTranslatableUnit(makeField({ unit: 'px' }))).toBe(false);
-    expect(hasTranslatableUnit(makeField({ unit: '°' }))).toBe(false);
-    expect(hasTranslatableUnit(makeField({ unit: '×' }))).toBe(false);
-    expect(hasTranslatableUnit(makeField({ format: 'percent' }))).toBe(false);
-    expect(hasTranslatableUnit(makeField({}))).toBe(false);
-  });
-
-  it('日本語助数詞 (本, 層, 個) は数値ノードと分離して翻訳可能にする', () => {
-    expect(hasTranslatableUnit(makeField({ unit: '本' }))).toBe(true);
-    expect(hasTranslatableUnit(makeField({ unit: '層' }))).toBe(true);
-    expect(hasTranslatableUnit(makeField({ unit: '個' }))).toBe(true);
-  });
-
-  it('formatRangeNumber がパーセント・数値を正しくフォーマットする', () => {
-    expect(formatRangeNumber(makeField({ format: 'percent' }), 0.35)).toBe('35%');
-    expect(formatRangeNumber(makeField({ unit: '本' }), 5)).toBe('5');
+describe('全プリセットの range パラメータ単位の翻訳安全性', () => {
+  it('日本語助数詞などの非ASCII単位が含まれない（誤翻訳防止のため記号または単位なしに統一）', () => {
+    for (const preset of ALL_PRESETS) {
+      for (const field of preset.params) {
+        if (field.type === 'range' && field.unit) {
+          expect(field.unit, `${preset.id}.${field.key} の unit="${field.unit}"`).toMatch(
+            /^[\x20-\x7E°×]+$/
+          );
+        }
+      }
+    }
   });
 });
