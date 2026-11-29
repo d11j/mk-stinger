@@ -2,6 +2,7 @@ import { Output, WebMOutputFormat, BufferTarget, CanvasSource } from 'mediabunny
 import { ExportConfig, LogoOverlayOptions, PresetPlugin } from '../types';
 import { TrackMatteRenderer } from '../renderer/TrackMatteRenderer';
 import { renderLogoOverlay } from '../engine/LogoOverlayRenderer';
+import { checkBrowserExportSupport } from './browserSupport';
 
 export interface ExportProgressEvent {
   currentFrame: number;
@@ -43,11 +44,10 @@ export class VideoExportPipeline {
   ): Promise<ExportResult> {
     this.isAborted = false;
 
-    // WebCodecs サポートチェック
-    if (typeof window.VideoEncoder === 'undefined') {
-      throw new Error(
-        'お使いのブラウザは WebCodecs API (VideoEncoder) に対応していません。Chrome、Edge、または最新のモダンブラウザをご利用ください。'
-      );
+    // WebCodecs / VP9 サポートチェック
+    const support = await checkBrowserExportSupport();
+    if (!support.supported) {
+      throw new Error(`${support.title}。${support.message}`);
     }
 
     const { fps, durationSec, bitrateMbps } = config;

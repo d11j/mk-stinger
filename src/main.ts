@@ -10,6 +10,7 @@ import {
   ResolutionPreset,
 } from './types';
 import { VideoExportPipeline } from './encoder/VideoExportPipeline';
+import { checkBrowserExportSupport } from './encoder/browserSupport';
 import { PresetParamsPanel } from './ui/PresetParamsPanel';
 import { readImageFile, setupDropZone } from './ui/fileHelpers';
 import { COLOR_THEMES, ColorPalette, generateRandomColorPalette } from './ui/colorThemes';
@@ -132,6 +133,13 @@ const guideContent = document.getElementById('guideContent') as HTMLElement;
 const guideArrow = document.getElementById('guideArrow') as HTMLElement;
 
 const btnStartExport = document.getElementById('btnStartExport') as HTMLButtonElement;
+const exportUnsupportedNotice = document.getElementById('exportUnsupportedNotice') as HTMLElement;
+const browserSupportBanner = document.getElementById('browserSupportBanner') as HTMLElement;
+const browserSupportTitle = document.getElementById('browserSupportTitle') as HTMLElement;
+const browserSupportMessage = document.getElementById('browserSupportMessage') as HTMLElement;
+const btnCloseBrowserSupportBanner = document.getElementById(
+  'btnCloseBrowserSupportBanner'
+) as HTMLButtonElement;
 const exportModal = document.getElementById('exportModal') as HTMLElement;
 const exportStatusText = document.getElementById('exportStatusText') as HTMLElement;
 const exportPercentText = document.getElementById('exportPercentText') as HTMLElement;
@@ -241,6 +249,7 @@ function init() {
   updateObsPanel();
   setupEventListeners();
   setupKeyboardShortcuts();
+  void checkAndNotifyBrowserSupport();
 
   if (restored.hasShareParams) {
     showToast(
@@ -248,6 +257,17 @@ function init() {
         ? 'URLから設定を読み込みました（※カスタム画像は再選択してください）'
         : 'URLから設定を読み込みました'
     );
+  }
+}
+
+// 起動時のブラウザ対応状況チェック & 非対応時の案内バナー表示
+async function checkAndNotifyBrowserSupport() {
+  const support = await checkBrowserExportSupport();
+  if (!support.supported) {
+    browserSupportTitle.textContent = support.title;
+    browserSupportMessage.textContent = support.message;
+    browserSupportBanner.hidden = false;
+    exportUnsupportedNotice.hidden = false;
   }
 }
 
@@ -883,6 +903,11 @@ function setupEventListeners() {
       .catch(() => {
         showToast('URLのコピーに失敗しました');
       });
+  });
+
+  // 非対応ブラウザ案内バナーを閉じる
+  btnCloseBrowserSupportBanner.addEventListener('click', () => {
+    browserSupportBanner.hidden = true;
   });
 
   // ライセンス・利用条件モーダル
