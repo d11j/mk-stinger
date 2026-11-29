@@ -1036,7 +1036,7 @@ function setupEventListeners() {
       `- 動画ファイル: ${filename}`,
       `- 出力解像度: ${res.width * 2}×${res.height} (横並び)`,
       `- トラックマットを使用する: チェック (有効)`,
-      `- マットレイアウト: 同じファイル、並べて表示（左: 透過映像、右: マスク）`,
+      `- マットレイアウト: 同じファイルを並べて表示（左: 透過映像、右: マスク）`,
     ].join('\n');
 
     navigator.clipboard.writeText(configText).then(() => {

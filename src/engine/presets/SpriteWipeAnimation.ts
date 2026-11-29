@@ -145,12 +145,12 @@ export const SpriteWipeAnimationPlugin: PresetPlugin<SpriteWipePresetOptions> = 
       type: 'select',
       label: 'スプライト装飾',
       options: [
-        { value: 'star', label: '★ スター (星)' },
+        { value: 'star', label: '★ スター' },
         { value: 'heart', label: '♥ ハート' },
-        { value: 'sparkle', label: '✨ スパークル (キラキラ)' },
+        { value: 'sparkle', label: '✨ スパークル' },
         { value: 'diamond', label: '◆ ダイヤモンド' },
-        { value: 'circle', label: '● バブル (円)' },
-        { value: 'custom', label: '📁 任意のカスタム画像 (PNG / SVG)' },
+        { value: 'circle', label: '● バブル' },
+        { value: 'custom', label: '📁 カスタム画像 (PNG / SVG)' },
       ],
     },
     {

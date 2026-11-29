@@ -125,7 +125,7 @@ export const HexAnimationPlugin: PresetPlugin<HexPresetOptions> = {
     {
       key: 'staggerDelay',
       type: 'range',
-      label: '広がるスピード (波の幅)',
+      label: '波の広がり',
       min: 0.2,
       max: 0.9,
       step: 0.05,
