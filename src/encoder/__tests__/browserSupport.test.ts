@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { checkBrowserExportSupport } from '../browserSupport';
+import { checkAudioOpusSupport, checkBrowserExportSupport } from '../browserSupport';
 
 describe('checkBrowserExportSupport', () => {
   it('VideoEncoder・VideoFrame が利用可能で VP9 エンコード対応時は supported: true を返す', async () => {
@@ -87,5 +87,27 @@ describe('checkBrowserExportSupport', () => {
 
     expect(result.supported).toBe(false);
     expect(result.reason).toBe('no-vp9');
+  });
+});
+
+describe('checkAudioOpusSupport', () => {
+  it('AudioEncoder があり Opus 対応時は true を返す', async () => {
+    const canEncodeOpus = vi.fn().mockResolvedValue(true);
+    const ok = await checkAudioOpusSupport({ hasAudioEncoder: true, canEncodeOpus });
+    expect(ok).toBe(true);
+    expect(canEncodeOpus).toHaveBeenCalledTimes(1);
+  });
+
+  it('AudioEncoder が未定義の場合は false を返す', async () => {
+    const canEncodeOpus = vi.fn();
+    const ok = await checkAudioOpusSupport({ hasAudioEncoder: false, canEncodeOpus });
+    expect(ok).toBe(false);
+    expect(canEncodeOpus).not.toHaveBeenCalled();
+  });
+
+  it('Opus チェックで例外が発生した場合は false を返す', async () => {
+    const canEncodeOpus = vi.fn().mockRejectedValue(new Error('probe failed'));
+    const ok = await checkAudioOpusSupport({ hasAudioEncoder: true, canEncodeOpus });
+    expect(ok).toBe(false);
   });
 });

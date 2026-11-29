@@ -1,4 +1,5 @@
 import {
+  AudioEffectOptions,
   LogoOverlayAnimation,
   LogoOverlayOptions,
   PresetParamField,
@@ -11,6 +12,11 @@ import {
   LOGO_OVERLAY_ANIMATIONS,
   LOGO_OVERLAY_MIN_DURATION,
 } from '../engine/LogoOverlayRenderer';
+import {
+  AUDIO_OFFSET_MAX,
+  AUDIO_OFFSET_MIN,
+  DEFAULT_AUDIO_EFFECT_OPTIONS,
+} from '../engine/AudioEffectRenderer';
 
 export interface ShareableOutputSettings {
   resolutionKey: ResolutionPreset;
@@ -31,6 +37,7 @@ export interface ShareableAppState {
   options: Record<string, any>;
   output: ShareableOutputSettings;
   logoOverlay?: LogoOverlayOptions;
+  audioEffect?: AudioEffectOptions;
 }
 
 export interface ParsedShareState {
@@ -40,7 +47,9 @@ export interface ParsedShareState {
   isColorCustomized: boolean;
   output: ShareableOutputSettings;
   logoOverlay: LogoOverlayOptions;
+  audioEffect: AudioEffectOptions;
   needsCustomImageNotice: boolean;
+  needsCustomAudioNotice: boolean;
 }
 
 const HEX_COLOR_RE = /^#?([0-9a-f]{6})$/i;
@@ -63,6 +72,7 @@ const KNOWN_FIXED_PARAM_KEYS = new Set<string>([
   'glowOn',
   'glowBlur',
   'logo',
+  'se',
   ...COLOR_PARAM_MAP.map((entry) => entry.paramKey),
 ]);
 
@@ -119,6 +129,13 @@ export function hasSelectedCustomImage(
   );
   const hasLogoImage = Boolean(logoOverlay?.enabled && logoOverlay?.image);
   return hasPresetImage || hasLogoImage;
+}
+
+/**
+ * 現在の効果音設定でカスタム音声ファイルが選択されているかを判定する
+ */
+export function hasSelectedCustomAudio(audioEffect?: AudioEffectOptions): boolean {
+  return Boolean(audioEffect?.enabled && audioEffect?.buffer);
 }
 
 /**
@@ -237,6 +254,18 @@ export function buildShareUrl(
     }
   }
 
+  // 効果音（SE）設定（有効時のみ、音声ファイル本体は URL 共有対象外）
+  const se = state.audioEffect;
+  if (se?.enabled) {
+    params.set('se', '1');
+    if (Math.abs(se.offsetSec - DEFAULT_AUDIO_EFFECT_OPTIONS.offsetSec) > 1e-6) {
+      params.set('se.offset', se.offsetSec.toFixed(2));
+    }
+    if (Math.abs(se.volume - DEFAULT_AUDIO_EFFECT_OPTIONS.volume) > 1e-6) {
+      params.set('se.vol', se.volume.toFixed(2));
+    }
+  }
+
   url.search = params.toString();
   url.hash = '';
   return url.toString();
@@ -254,7 +283,12 @@ export function parseShareUrl(
 
   let hasShareParams = false;
   for (const key of params.keys()) {
-    if (KNOWN_FIXED_PARAM_KEYS.has(key) || key.startsWith('p.') || key.startsWith('logo.')) {
+    if (
+      KNOWN_FIXED_PARAM_KEYS.has(key) ||
+      key.startsWith('p.') ||
+      key.startsWith('logo.') ||
+      key.startsWith('se.')
+    ) {
       hasShareParams = true;
       break;
     }
@@ -465,10 +499,35 @@ export function parseShareUrl(
     }
   }
 
+  // 効果音（SE）設定の復元（音声ファイル本体は未選択状態）
+  const audioEffect: AudioEffectOptions = { ...DEFAULT_AUDIO_EFFECT_OPTIONS };
+  const rawSeEnabled = params.get('se');
+  const parsedSeEnabled = rawSeEnabled !== null ? parseBooleanParam(rawSeEnabled) : null;
+  if (parsedSeEnabled === true) {
+    audioEffect.enabled = true;
+
+    const rawOffset = params.get('se.offset');
+    if (rawOffset !== null) {
+      const num = Number(rawOffset);
+      if (Number.isFinite(num)) {
+        audioEffect.offsetSec = clampAndStep(num, AUDIO_OFFSET_MIN, AUDIO_OFFSET_MAX, 0.05);
+      }
+    }
+
+    const rawVol = params.get('se.vol');
+    if (rawVol !== null) {
+      const num = Number(rawVol);
+      if (Number.isFinite(num)) {
+        audioEffect.volume = clampAndStep(num, 0, 1, 0.01);
+      }
+    }
+  }
+
   const needsCustomImageNotice =
     hasShareParams &&
     (preset.params.some((field) => field.type === 'image' && isFieldVisible(field, options)) ||
       logoOverlay.enabled);
+  const needsCustomAudioNotice = hasShareParams && audioEffect.enabled;
 
   return {
     hasShareParams,
@@ -477,6 +536,8 @@ export function parseShareUrl(
     isColorCustomized,
     output,
     logoOverlay,
+    audioEffect,
     needsCustomImageNotice,
+    needsCustomAudioNotice,
   };
 }
