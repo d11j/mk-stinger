@@ -1131,7 +1131,7 @@
                   translate="no"
                   style="color: var(--accent-cyan); font-size: 0.72rem; word-break: break-all"
                 >
-                  stinger_hex_1080p_60fps.webm
+                  stinger_shutter-gate_1080p_60fps_1.5s_YYYYMMDD-HHmmss.webm
                 </td>
               </tr>
               <tr>
@@ -1181,7 +1181,7 @@
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            スティンガー動画を書き出し <span class="notranslate" translate="no">(.webm)</span>
+            <span>スティンガー動画生成</span>
           </button>
 
           <p id="exportUnsupportedNotice" class="export-unsupported-notice" hidden>
@@ -1334,6 +1334,11 @@
                 background: #000;
               "
             ></video>
+            <div
+              id="exportResultFileName"
+              class="export-result-filename notranslate"
+              translate="no"
+            ></div>
             <div class="export-result-meta">
               <span id="exportResultFileInfo"
                 >サイズ:

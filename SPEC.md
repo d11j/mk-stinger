@@ -92,7 +92,7 @@ OBS Studio のトラックマット仕様（同じファイルを並べて表示
    * コンテナ / コーデック: WebM (`video/webm`) / VP9 with Alpha
    * 出力解像度: `3840×1080` (`1080p`) / `5120×1440` (`1440p`) / `2560×720` (`720p`) / `2160×1920` (`vertical-1080p`) / `1440×1280` (`vertical-720p`)
    * ビットレート: 8Mbps 〜 40Mbps（既定値 16Mbps）
-   * 出力ファイル名規則: `stinger_{presetId}_{resolutionKey}_{fps}fps.webm`
+   * 出力ファイル名規則: `stinger_{presetId}_{resolutionKey}_{fps}fps_{duration}s[_logo][_se]_{YYYYMMDD-HHmmss}.webm`
 
 ---
 
@@ -115,7 +115,7 @@ OBS Studio のトラックマット仕様（同じファイルを並べて表示
   * 解像度選択（横型 16:9: `1080p` / `1440p` / `720p`、縦型 9:16: `vertical-1080p` / `vertical-720p`）、FPS（`60` / `30`）、アニメーション時間（1.0s 〜 4.0s）、ビットレート（8 〜 40 Mbps）。
   * **OBS Studio 設定パラメータカード（コピーボタン付き）**:
     * トランジション種別: `スティンガー`
-    * 映像ファイル名: `stinger_{presetId}_{resolutionKey}_{fps}fps.webm`
+    * 映像ファイル名: `stinger_{presetId}_{resolutionKey}_{fps}fps_{duration}s[_logo][_se]_{YYYYMMDD-HHmmss}.webm`
     * 出力解像度: `{width * 2}×{height} (横並び)`（例: `3840×1080 (横並び)` / `2160×1920 (横並び)`）
     * トラックマットを使用: `有効 (チェック)`
     * マットレイアウト: `同じファイルを並べて表示`

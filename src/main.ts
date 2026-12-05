@@ -19,6 +19,10 @@ import {
 } from './types';
 import { VideoExportPipeline } from './encoder/VideoExportPipeline';
 import { checkBrowserExportSupport } from './encoder/browserSupport';
+import {
+  buildExportFilename,
+  EXPORT_FILENAME_TIMESTAMP_PLACEHOLDER,
+} from './encoder/exportFilename';
 import { PresetParamsPanel } from './ui/PresetParamsPanel';
 import { readAudioFile, readImageFile, setupDropZone } from './ui/fileHelpers';
 import { COLOR_THEMES, ColorPalette, generateRandomColorPalette } from './ui/colorThemes';
@@ -186,6 +190,7 @@ const licenseModal = document.getElementById('licenseModal') as HTMLElement;
 const btnCloseLicense = document.getElementById('btnCloseLicense') as HTMLButtonElement;
 const exportResultArea = document.getElementById('exportResultArea') as HTMLElement;
 const exportVideoPreview = document.getElementById('exportVideoPreview') as HTMLVideoElement;
+const exportResultFileName = document.getElementById('exportResultFileName') as HTMLElement;
 const exportResultFileMeta = document.getElementById('exportResultFileMeta') as HTMLElement;
 const exportResultLayoutInfo = document.getElementById('exportResultLayoutInfo') as HTMLElement;
 const btnCancelExport = document.getElementById('btnCancelExport') as HTMLButtonElement;
@@ -200,6 +205,7 @@ const DEFAULT_EXPORT_DETAILS_TEXT =
 
 let exportPipeline: VideoExportPipeline | null = null;
 let isExporting = false;
+let lastExportedFilename: string | null = null;
 
 // AnimationEngine の初期化
 const engine = new AnimationEngine(
@@ -602,6 +608,8 @@ function syncLogoOverlayToUI() {
   } else {
     scrubberOverlayRange.style.display = 'none';
   }
+
+  updateObsPanel();
 }
 
 function formatSignedSeconds(value: number): string {
@@ -659,6 +667,8 @@ function syncAudioEffectToUI() {
     audioTailFadeNotice.style.display = 'none';
     scrubberAudioRange.style.display = 'none';
   }
+
+  updateObsPanel();
 }
 
 function setLeftTab(tab: 'animation' | 'logo' | 'audio') {
@@ -710,15 +720,32 @@ function handlePlaybackEvent(type: PlaybackEventType, currentTimeSec: number) {
   }
 }
 
-// 出力ファイル名の取得
+// 出力ファイル名の取得（直近の書き出し直後は確定ファイル名、設定変更後はプレースホルダー付き）
 function getOutputFilename(): string {
+  if (lastExportedFilename) {
+    return lastExportedFilename;
+  }
   const resKey = selectResolution.value as ResolutionPreset;
-  const fps = selectFps.value;
-  return `stinger_${stateStore.getCurrentPresetId()}_${resKey}_${fps}fps.webm`;
+  const fps = parseInt(selectFps.value, 10);
+  const durationSec = parseFloat(inputDuration.value);
+  const logo = stateStore.getLogoOverlay();
+  const audio = stateStore.getAudioEffect();
+  return buildExportFilename({
+    presetId: stateStore.getCurrentPresetId(),
+    resolutionKey: resKey,
+    fps,
+    durationSec,
+    hasLogo: Boolean(logo.enabled && logo.image),
+    hasAudio: Boolean(audio.enabled && audio.buffer),
+    timestamp: EXPORT_FILENAME_TIMESTAMP_PLACEHOLDER,
+  });
 }
 
 // OBS設定パネル・出力形式表示の更新（翻訳保護のため数値・ファイル名ノードのみ更新）
-function updateObsPanel() {
+function updateObsPanel(preserveLastExported = false) {
+  if (!preserveLastExported) {
+    lastExportedFilename = null;
+  }
   const resKey = selectResolution.value as ResolutionPreset;
   const res = RESOLUTIONS[resKey];
   const outputWidth = res.width * 2;
@@ -1369,7 +1396,11 @@ async function startExport() {
     exportVideoPreview.play().catch(() => {});
     exportResultArea.style.display = 'flex';
 
+    lastExportedFilename = result.filename;
+    updateObsPanel(true);
+
     const sizeMb = (result.filesizeBytes / (1024 * 1024)).toFixed(2);
+    exportResultFileName.textContent = result.filename;
     exportResultFileMeta.textContent = `${sizeMb} MB (${result.width}×${result.height}, ${result.fps}fps)`;
     exportResultLayoutInfo.textContent = result.hasAudio
       ? '形式: 横並びトラックマット (WebM / 音声あり)'

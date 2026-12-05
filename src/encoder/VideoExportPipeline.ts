@@ -10,6 +10,7 @@ import { TrackMatteRenderer } from '../renderer/TrackMatteRenderer';
 import { renderLogoOverlay } from '../engine/LogoOverlayRenderer';
 import { renderAudioEffectToBuffer } from '../engine/AudioEffectRenderer';
 import { checkAudioOpusSupport, checkBrowserExportSupport } from './browserSupport';
+import { buildExportFilename } from './exportFilename';
 
 export interface ExportProgressEvent {
   currentFrame: number;
@@ -201,8 +202,18 @@ export class VideoExportPipeline {
       const blob = new Blob([buffer], { type: mimeType });
       const downloadUrl = URL.createObjectURL(blob);
 
-      const resKey = config.resolutionKey;
-      const filename = `stinger_${preset.id}_${resKey}_${fps}fps.${ext}`;
+      const hasLogo = Boolean(logoOverlay?.enabled && logoOverlay?.image);
+      const hasAudio = Boolean(audioSource);
+      const filename = buildExportFilename({
+        presetId: preset.id,
+        resolutionKey: config.resolutionKey,
+        fps,
+        durationSec,
+        hasLogo,
+        hasAudio,
+        timestamp: new Date(),
+        ext,
+      });
 
       onProgress({
         currentFrame: totalFrames,
