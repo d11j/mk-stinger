@@ -400,8 +400,11 @@ export const IrisWipeAnimationPlugin: PresetPlugin<IrisWipePresetOptions> = {
 
   renderMatte(ctx, progress, _frameIndex, _totalFrames, width, height, _options) {
     // ホールド区間 [closeEnd, holdEnd] は常に progress = 0.5 を中心に全画面を不透明に覆うため、
-    // progress >= 0.5 で Scene A (黒) -> Scene B (白) へクリーンに切り替える
-    ctx.fillStyle = progress >= 0.5 ? '#ffffff' : '#000000';
-    ctx.fillRect(0, 0, width, height);
+    // progress >= 0.5 で Scene B (白) へクリーンに切り替える
+    // ※ 配信切替テスト (destination-in) で Scene A を透過保持するため #000000 は塗らない
+    if (progress >= 0.5) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+    }
   },
 };

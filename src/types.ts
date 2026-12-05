@@ -155,8 +155,10 @@ export interface PresetPlugin<T = any> {
     options: T
   ) => void;
   /**
-   * OBS トラックマット用マスク描画関数
-   * 黒 (#000000) = Scene A, 白 (#ffffff) = Scene B
+   * OBS トラックマットおよび配信切替テスト用マスク描画関数
+   * Scene B（移行後シーン）になる領域のみを白 (#ffffff または半透明白) で描画する。
+   * ※ 配信切替テスト (destination-in 合成) では透明クリアされたキャンバスに対して呼ばれるため、
+   *    Scene A 領域を不透明な黒 (#000000) で塗り潰してはならない（黒下地が必要な出力時は呼び出し側で初期化される）。
    */
   renderMatte: (
     ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,

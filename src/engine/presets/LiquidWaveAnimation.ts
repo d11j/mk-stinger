@@ -414,24 +414,17 @@ export const LiquidWaveAnimationPlugin: PresetPlugin<LiquidWavePresetOptions> = 
    * 未通過領域は黒 (#000000 = Scene A)、メイン波帯の中心線より通過済みの領域を白 (#ffffff = Scene B) で塗る
    */
   renderMatte(ctx, progress, _frameIndex, _totalFrames, width, height, options) {
-    ctx.save();
-
     if (progress <= 0) {
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, width, height);
-      ctx.restore();
       return;
     }
 
     if (progress >= 1) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
-      ctx.restore();
       return;
     }
 
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
+    ctx.save();
 
     const geom = computeLiquidWaveGeometry(width, height, options);
     const easedP = easeInOutCubic(clamp01(progress));

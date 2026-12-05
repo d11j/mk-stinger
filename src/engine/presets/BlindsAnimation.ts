@@ -326,9 +326,6 @@ export const BlindsAnimationPlugin: PresetPlugin<BlindsPresetOptions> = {
   },
 
   renderMatte(ctx, progress, _frameIndex, _totalFrames, width, height, options) {
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
-
     if (progress <= 0) {
       return;
     }

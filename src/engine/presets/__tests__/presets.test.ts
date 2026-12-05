@@ -16,18 +16,6 @@ import {
 } from '../LiquidWaveAnimation';
 import { RadialWipeAnimationPlugin, defaultRadialWipeOptions } from '../RadialWipeAnimation';
 import { BlindsAnimationPlugin, BlindsOrientation, defaultBlindsOptions } from '../BlindsAnimation';
-import { IrisShape, IrisWipeAnimationPlugin, defaultIrisWipeOptions } from '../IrisWipeAnimation';
-import {
-  LiquidWaveAnimationPlugin,
-  LiquidWaveDirection,
-  defaultLiquidWaveOptions,
-} from '../LiquidWaveAnimation';
-import { RadialWipeAnimationPlugin, defaultRadialWipeOptions } from '../RadialWipeAnimation';
-import {
-  BlindsAnimationPlugin,
-  BlindsOrientation,
-  defaultBlindsOptions,
-} from '../BlindsAnimation';
 
 const TEST_WIDTH = 320;
 const TEST_HEIGHT = 180;
@@ -270,6 +258,62 @@ describe.each(ALL_PRESETS)('Preset: $id ($name)', (preset) => {
     expect(endRatio).toBe(1);
     expect(midRatio).toBeGreaterThanOrEqual(startRatio);
     expect(endRatio).toBeGreaterThanOrEqual(midRatio);
+  });
+
+  it('配信切替テスト (scene_sim) 用に透明キャンバスへ renderMatte を描画した際、Scene A 領域を不透明黒で塗り潰さないこと', () => {
+    // AnimationEngine の scene_sim モードは clearRect 後のマスクに対して destination-in 合成を行うため、
+    // Scene A 領域は alpha = 0 のまま保持され、Scene B 領域のみ白色で描画される必要がある
+    const start = createTestContext();
+    start.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      start.ctx,
+      0.0,
+      0,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    const startData = start.ctx.getImageData(0, 0, TEST_WIDTH, TEST_HEIGHT).data;
+    let startNonTransparent = 0;
+    for (let i = 3; i < startData.length; i += 4) {
+      if (startData[i] > 0) startNonTransparent++;
+    }
+    expect(startNonTransparent).toBe(0);
+
+    const mid = createTestContext();
+    mid.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      mid.ctx,
+      0.5,
+      Math.floor((TOTAL_FRAMES - 1) / 2),
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    const midData = mid.ctx.getImageData(0, 0, TEST_WIDTH, TEST_HEIGHT).data;
+    let darkOpaquePixels = 0;
+    for (let i = 0; i < midData.length; i += 4) {
+      const a = midData[i + 3];
+      if (a >= 16 && (midData[i] < 240 || midData[i + 1] < 240 || midData[i + 2] < 240)) {
+        darkOpaquePixels++;
+      }
+    }
+    expect(darkOpaquePixels).toBe(0);
+
+    const end = createTestContext();
+    end.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      end.ctx,
+      1.0,
+      TOTAL_FRAMES - 1,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    expect(measureWhiteRatio(end.ctx, TEST_WIDTH, TEST_HEIGHT)).toBe(1);
   });
 });
 

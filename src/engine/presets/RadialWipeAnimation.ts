@@ -342,21 +342,17 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
   },
 
   renderMatte(ctx, progress, _frameIndex, _totalFrames, width, height, options) {
-    ctx.save();
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
-
     if (progress <= 0) {
-      ctx.restore();
       return;
     }
 
     if (progress >= 1) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
-      ctx.restore();
       return;
     }
+
+    ctx.save();
 
     const { cx, cy, maxR, startRad, totalSweep, dirSign } = computeRadialGeometry(
       width,

@@ -276,7 +276,9 @@ mk-stinger/
        // progress: 0.0 -> 1.0 に基づいて背景透過アニメーションを決定論的に描画
      },
      renderMatte(ctx, progress, frameIndex, totalFrames, width, height, options) {
-       // progress: 0.0 (全面黒 = Scene A) -> 1.0 (全面白 = Scene B) の遷移マスクを描画
+       // Scene B (移行後シーン) になる領域のみを #ffffff (または半透明白) で描画する。
+       // ※ 配信切替テスト (destination-in 合成) では透明キャンバスに対して呼ばれるため、
+       //    Scene A 領域を #000000 で塗り潰さないこと（黒背景は出力パイプライン側で初期化される）。
      }
    };
    ```
