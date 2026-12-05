@@ -74,7 +74,8 @@ function computeLiquidWaveGeometry(
 
   const amp = options.waveAmplitude * resScale;
   const bandW = options.bandWidth * resScale;
-  const glowMargin = options.hasGlow ? (options.glowBlur || 20) * resScale * 2 : 0;
+  const glowBlur = options.glowBlur ?? 20;
+  const glowMargin = options.hasGlow && glowBlur > 0 ? glowBlur * resScale * 2 : 0;
   const borderMargin = (options.borderWidth || 0) * resScale * 2;
 
   // 全レイヤーの端・ボーダー・グローを含めて画面外から完全に進入/退出できる最大到達距離
@@ -350,9 +351,10 @@ export const LiquidWaveAnimationPlugin: PresetPlugin<LiquidWavePresetOptions> = 
       ctx.closePath();
 
       ctx.globalAlpha = layer.alpha;
-      if (layer.isMain && options.hasGlow) {
+      const glowBlur = options.glowBlur ?? 20;
+      if (layer.isMain && options.hasGlow && glowBlur > 0) {
         ctx.shadowColor = options.glowColor || options.primaryColor;
-        ctx.shadowBlur = (options.glowBlur || 20) * geom.resScale;
+        ctx.shadowBlur = glowBlur * geom.resScale;
       } else {
         ctx.shadowBlur = 0;
       }
@@ -394,9 +396,10 @@ export const LiquidWaveAnimationPlugin: PresetPlugin<LiquidWavePresetOptions> = 
       ctx.globalAlpha = 1;
       ctx.strokeStyle = borderColor;
       ctx.lineWidth = Math.max(0.5, options.borderWidth * geom.resScale);
-      if (options.hasGlow) {
+      const crestGlowBlur = options.glowBlur ?? 20;
+      if (options.hasGlow && crestGlowBlur > 0) {
         ctx.shadowColor = options.glowColor || options.primaryColor;
-        ctx.shadowBlur = (options.glowBlur || 20) * geom.resScale;
+        ctx.shadowBlur = crestGlowBlur * geom.resScale;
       }
       ctx.beginPath();
       ctx.moveTo(mainFrontPoints[0][0], mainFrontPoints[0][1]);

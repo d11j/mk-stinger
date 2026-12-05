@@ -222,15 +222,19 @@ mk-stinger/
     │   │   ├── easing.ts        // 共通イージング関数ユーティリティ
     │   │   └── __tests__/       // イージングのユニットテスト
     │   └── presets/
-    │       ├── index.ts         // プリセット一覧レジストリ
+    │       ├── index.ts         // プリセット一覧レジストリ & 3カテゴリ定義
     │       ├── FadeAnimation.ts // シンプルフェード（クロスフェード / カラーフェード、ロゴ向け）
     │       ├── ShutterGateAnimation.ts // レイヤーシャッターゲート（ホールド＆衝突フラッシュ、既定プリセット）
-    │       ├── HexAnimation.ts  // 必須要件のHEXハニカム充填
-    │       ├── HyperJumpAnimation.ts // ハイパージャンプ（収縮リング＋中心フラッシュ展開）
+    │       ├── IrisWipeAnimation.ts // 型抜きアイリスワイプ（円・星・ハート・ダイヤ・六角形）
     │       ├── LineWipeAnimation.ts // 斜めラインワイプ（トラックマット特化・非全面被覆型）
     │       ├── SpriteWipeAnimation.ts // デコレーションラインワイプ（1本線＋星/ハート/画像スプライト装飾）
+    │       ├── HyperJumpAnimation.ts // ハイパージャンプ（収縮リング＋中心フラッシュ展開）
+    │       ├── LiquidWaveAnimation.ts // 4方向リキッドウェーブ（多層うねり波帯ワイプ）
+    │       ├── RadialWipeAnimation.ts // レーダーワイプ（上下位置オフセット・上端/下端180°・ステルス/1px対応）
+    │       ├── HexAnimation.ts  // 必須要件のHEXハニカム充填
     │       ├── GlitchAnimation.ts// サイバーグリッド
     │       ├── SlashAnimation.ts// 斜めスライス＆スピードライン
+    │       ├── BlindsAnimation.ts // 縦・横・斜めウェーブブラインド
     │       └── __tests__/       // 全プリセットの境界フレーム・renderMatte検証テスト
     ├── state/
     │   ├── PresetStateStore.ts  // プリセット別ドラフト・カラー引き継ぎ & 共通ロゴ状態管理
@@ -265,7 +269,7 @@ mk-stinger/
    export const MyPresetPlugin: PresetPlugin<MyPresetOptions> = {
      id: 'my-preset',
      name: 'MY PRESET',
-     category: 'カスタム',
+     category: 'full-cover', // 'simple-logo' | 'seamless-wipe' | 'full-cover'
      description: '...',
      defaultOptions: { ... },
      params: [

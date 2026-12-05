@@ -373,8 +373,9 @@ export const IrisWipeAnimationPlugin: PresetPlugin<IrisWipePresetOptions> = {
 
       const holeRadius = maxRadius * (1 - pLayer);
 
-      // 最も内側に残っている開いた穴の半径を記録（後で発光ボーダーを描画）
-      if (holeRadius > 0.5 && innermostOpenRadius === 0) {
+      // 発光ボーダーは常に最内層 (i === 0) の透明穴エッジのみを対象とする
+      // （先行層閉鎖後に外側レイヤーへボーダーが瞬間移動するのを防止）
+      if (i === 0 && holeRadius > 0.5) {
         innermostOpenRadius = holeRadius;
       }
 

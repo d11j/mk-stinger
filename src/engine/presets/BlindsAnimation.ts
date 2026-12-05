@@ -338,9 +338,10 @@ export const BlindsAnimationPlugin: PresetPlugin<BlindsPresetOptions> = {
 
     const count = Math.max(2, Math.round(options.slatCount));
     const stagger = Math.max(0, Math.min(0.6, options.staggerDelay));
+    const resScale = Math.min(width, height) / 1080;
     const layout = getBlindsLayout(options.orientation, width, height, count);
     const isHorizontal = layout.orientation === 'horizontal';
-    const overlap = 2;
+    const overlap = Math.max(2, 2.5 * resScale);
 
     ctx.save();
     if (layout.orientation === 'diagonal') {
@@ -353,12 +354,16 @@ export const BlindsAnimationPlugin: PresetPlugin<BlindsPresetOptions> = {
       const localT = getSlatLocalT(progress, i, count, stagger);
       if (localT >= 0.5) {
         const slotStart = layout.startU + i * layout.slotSize;
+        // 既に白へ切り替わり済みの先行側 (i - 1) との境界のみオーバーラップし、
+        // 未閉鎖の次スロット (i + 1) 側への 1px はみ出しを防止する（末尾スロットは画面外へ拡張）
+        const leadOverlap = i > 0 ? overlap : overlap / 2;
+        const trailOverlap = i === count - 1 ? overlap / 2 : 0;
         fillUVRect(
           ctx,
           isHorizontal,
-          slotStart - overlap / 2,
+          slotStart - leadOverlap,
           layout.startV,
-          layout.slotSize + overlap,
+          layout.slotSize + leadOverlap + trailOverlap,
           layout.perpLen
         );
       }

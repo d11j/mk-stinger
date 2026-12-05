@@ -118,7 +118,7 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
     {
       key: 'startAngleDeg',
       type: 'range',
-      label: '開始角度',
+      label: '開始角度 (中央付近時)',
       min: -180,
       max: 180,
       step: 15,
@@ -164,7 +164,8 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
       return;
     }
 
-    const beamLength = maxR * Math.min(1, 0.25 + 0.75 * easeOutBurst(introEnv));
+    // renderMatte の扇形半径 (maxR) と常に一致させ、開始直後に外周部だけマスク境界が先に露出するのを防ぐ
+    const beamLength = maxR;
     const anticlockwise = dirSign < 0;
 
     ctx.save();
@@ -301,12 +302,13 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
     // 4. 中心ハブコア（showCenterHub === true）
     if (options.showCenterHub) {
       const hubScale = (0.65 + 0.35 * easeOutBurst(introEnv)) * resScale;
+      const hubGlowBlur = options.glowBlur ?? 24;
 
       ctx.save();
 
-      if (options.hasGlow) {
+      if (options.hasGlow && hubGlowBlur > 0) {
         ctx.shadowColor = options.glowColor || options.primaryColor;
-        ctx.shadowBlur = (options.glowBlur || 24) * 0.8 * resScale;
+        ctx.shadowBlur = hubGlowBlur * 0.8 * resScale;
       }
 
       // 外側ハローリング
@@ -334,9 +336,9 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
       ctx.fill();
 
       // 中心ブライトドット
-      if (options.hasGlow) {
+      if (options.hasGlow && hubGlowBlur > 0) {
         ctx.shadowColor = options.glowColor || options.primaryColor;
-        ctx.shadowBlur = (options.glowBlur || 24) * 0.6 * resScale;
+        ctx.shadowBlur = hubGlowBlur * 0.6 * resScale;
       }
       ctx.fillStyle = options.borderColor || '#ffffff';
       ctx.globalAlpha = envelope;
