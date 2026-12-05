@@ -835,6 +835,68 @@ describe('RadialWipeAnimationPlugin', () => {
       }
     }
   );
+
+  it('borderWidth=0・trailAngleDeg=0・showCenterHub=false のステルス設定では進行中も render が完全透明で renderMatte のみ切り替わること', () => {
+    const stealthOptions = {
+      ...defaultRadialWipeOptions,
+      borderWidth: 0,
+      trailAngleDeg: 0,
+      showCenterHub: false,
+    };
+
+    const midRender = createTestContext();
+    RadialWipeAnimationPlugin.render(
+      midRender.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      stealthOptions
+    );
+    expect(countNonTransparentPixels(midRender.ctx, TEST_WIDTH, TEST_HEIGHT)).toBe(0);
+
+    const midMatte = createTestContext();
+    midMatte.ctx.fillStyle = '#000000';
+    midMatte.ctx.fillRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    RadialWipeAnimationPlugin.renderMatte(
+      midMatte.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      stealthOptions
+    );
+    const whiteRatio = measureWhiteRatio(midMatte.ctx, TEST_WIDTH, TEST_HEIGHT);
+    expect(whiteRatio).toBeGreaterThan(0.4);
+    expect(whiteRatio).toBeLessThan(0.6);
+  });
+
+  it('borderWidth=1・trailAngleDeg=0・showCenterHub=false の極細1px線設定でも正常に描画されること', () => {
+    const hairlineOptions = {
+      ...defaultRadialWipeOptions,
+      borderWidth: 1,
+      trailAngleDeg: 0,
+      showCenterHub: false,
+      hasGlow: false,
+    };
+
+    const midRender = createTestContext();
+    RadialWipeAnimationPlugin.render(
+      midRender.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      hairlineOptions
+    );
+    const painted = countNonTransparentPixels(midRender.ctx, TEST_WIDTH, TEST_HEIGHT);
+    expect(painted).toBeGreaterThan(0);
+    // 極細1px線なので画面全体の2%未満の狭い描画に収まること
+    expect(painted).toBeLessThan(TEST_WIDTH * TEST_HEIGHT * 0.02);
+  });
 });
 
 describe('BlindsAnimationPlugin', () => {

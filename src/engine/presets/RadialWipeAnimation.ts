@@ -94,7 +94,7 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
   name: 'RADIAL WIPE (レーダーワイプ)',
   category: 'seamless-wipe',
   description:
-    '中心（または上端・下端）から光の走査ビームが回転し、通過した扇形領域を次シーンへ切り替えるレーダー風トラックマットトランジション。',
+    '中心（または上端・下端）から光の走査ビームが回転し、通過した扇形領域を次シーンへ切り替えるレーダー風トラックマットトランジション。ボーダー幅・残光を0にして中心コアをOFFにすると純粋なステルスワイプにもできます。',
   defaultOptions: defaultRadialWipeOptions,
   params: [
     {
@@ -128,7 +128,7 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
       key: 'trailAngleDeg',
       type: 'range',
       label: '残光の広がり',
-      min: 15,
+      min: 0,
       max: 120,
       step: 5,
       unit: '°',
@@ -170,10 +170,12 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
     ctx.save();
 
     // 1. 扇形残光ウェッジ（累積スライス方式で createConicGradient 非依存かつ継ぎ目ゼロ）
-    const trailMaxRad = (Math.max(1, options.trailAngleDeg ?? 45) * Math.PI) / 180;
+    // trailAngleDeg === 0 のときは残光・パルス円弧を一切描画しない（ステルス / 細線モード対応）
+    const trailDeg = Math.max(0, options.trailAngleDeg ?? 45);
+    const trailMaxRad = (trailDeg * Math.PI) / 180;
     const actualTrailRad = Math.min(trailMaxRad, sweptAngle);
 
-    if (actualTrailRad > 0.0005) {
+    if (trailDeg > 0 && actualTrailRad > 0.0005) {
       const sliceCount = 16;
 
       for (let i = 0; i < sliceCount; i++) {
@@ -246,48 +248,55 @@ export const RadialWipeAnimationPlugin: PresetPlugin<RadialWipePresetOptions> = 
       ctx.restore();
     }
 
-    // 3. 先頭スキャンビーム（発光アウター + アクセント中間層 + シャープコア）
-    const tipX = cx + Math.cos(currentRad) * beamLength;
-    const tipY = cy + Math.sin(currentRad) * beamLength;
-    const coreWidth = Math.max(2, options.borderWidth ?? 4) * resScale;
+    // 3. 先頭スキャンビーム
+    // borderWidth === 0 のときはビームを描画しない（完全ステルス・トラックマットのみ切替に対応）
+    // borderWidth === 1 のときは太いアウター層を省いた 1px 極細ラインとして描画
+    const rawBorderWidth = Math.max(0, options.borderWidth ?? 4);
+    if (rawBorderWidth > 0) {
+      const tipX = cx + Math.cos(currentRad) * beamLength;
+      const tipY = cy + Math.sin(currentRad) * beamLength;
+      const coreWidth = rawBorderWidth * resScale;
 
-    ctx.save();
-    ctx.lineCap = 'round';
+      ctx.save();
+      ctx.lineCap = 'round';
 
-    if (options.hasGlow) {
-      ctx.shadowColor = options.glowColor || options.primaryColor;
-      ctx.shadowBlur = (options.glowBlur || 24) * resScale;
+      if (options.hasGlow && options.glowBlur > 0) {
+        ctx.shadowColor = options.glowColor || options.primaryColor;
+        ctx.shadowBlur = options.glowBlur * resScale;
+      }
+
+      if (rawBorderWidth > 1) {
+        // 発光アウタービーム
+        ctx.strokeStyle = options.primaryColor;
+        ctx.lineWidth = coreWidth * 2.2;
+        ctx.globalAlpha = 0.9 * envelope;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+
+        // アクセント中間層
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = options.accentColor;
+        ctx.lineWidth = coreWidth * 1.35;
+        ctx.globalAlpha = 0.72 * envelope;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+      }
+
+      // シャープコア（borderWidth === 1 の場合は単一 1px 細線）
+      ctx.strokeStyle = options.borderColor || '#ffffff';
+      ctx.lineWidth = Math.max(0.5, coreWidth);
+      ctx.globalAlpha = envelope;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tipX, tipY);
+      ctx.stroke();
+
+      ctx.restore();
     }
-
-    // 発光アウタービーム
-    ctx.strokeStyle = options.primaryColor;
-    ctx.lineWidth = coreWidth * 2.2;
-    ctx.globalAlpha = 0.9 * envelope;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    // アクセント中間層
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = options.accentColor;
-    ctx.lineWidth = coreWidth * 1.35;
-    ctx.globalAlpha = 0.72 * envelope;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    // シャープホワイトコア
-    ctx.strokeStyle = options.borderColor || '#ffffff';
-    ctx.lineWidth = coreWidth;
-    ctx.globalAlpha = envelope;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(tipX, tipY);
-    ctx.stroke();
-
-    ctx.restore();
 
     // 4. 中心ハブコア（showCenterHub === true）
     if (options.showCenterHub) {
