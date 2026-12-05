@@ -131,10 +131,17 @@ export interface ImageParamField<T> extends BaseParamField<T> {
 export type PresetParamField<T = any> =
   RangeParamField<T> | BooleanParamField<T> | SelectParamField<T> | ImageParamField<T>;
 
+export type PresetCategoryId = 'simple-logo' | 'seamless-wipe' | 'full-cover';
+
+export interface PresetCategoryMeta {
+  id: PresetCategoryId;
+  label: string;
+}
+
 export interface PresetPlugin<T = any> {
   id: string;
   name: string;
-  category: string;
+  category: PresetCategoryId;
   description: string;
   defaultOptions: T;
   params: PresetParamField<T>[];

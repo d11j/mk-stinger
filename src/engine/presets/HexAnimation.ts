@@ -117,7 +117,7 @@ function getHexCells(width: number, height: number): HexCell[] {
 export const HexAnimationPlugin: PresetPlugin<HexPresetOptions> = {
   id: 'hex',
   name: 'HEX (ハニカム充填)',
-  category: '幾何学',
+  category: 'full-cover',
   description:
     '画面左から1つずつ六角形を画面全体に充填し、充填完了時に全六角形が縮小消滅するスティンガー。六角形の高さは画面の1/3。',
   defaultOptions: defaultHexOptions,

@@ -183,7 +183,7 @@ function drawImpactFlash(
 export const ShutterGateAnimationPlugin: PresetPlugin<ShutterGatePresetOptions> = {
   id: 'shutter-gate',
   name: 'SHUTTER GATE (シャッターゲート)',
-  category: 'ロゴ向け',
+  category: 'simple-logo',
   description:
     '加速度をつけて上下（または左右）から重厚に閉じるレイヤーシャッター。全画面閉鎖後に一瞬ホールドし、ロゴオーバーレイを力強く際立たせます。',
   defaultOptions: defaultShutterGateOptions,

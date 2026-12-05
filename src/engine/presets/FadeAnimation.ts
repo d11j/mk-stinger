@@ -39,7 +39,7 @@ function getDipPhaseBounds(holdDuration: number): { fadeInEnd: number; holdEnd: 
 export const FadeAnimationPlugin: PresetPlugin<FadePresetOptions> = {
   id: 'fade',
   name: 'FADE (シンプルフェード)',
-  category: 'ロゴ向け',
+  category: 'simple-logo',
   description:
     '余計な装飾を省いた超シンプルなフェードトランジション。クロスフェード（ロゴのみ表示）とカラーフェード（暗転・テーマ色経由）を切り替えられます。',
   defaultOptions: defaultFadeOptions,

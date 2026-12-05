@@ -1,5 +1,5 @@
 import confetti from 'canvas-confetti';
-import { ALL_PRESETS, PRESET_MAP } from './engine/presets';
+import { getPresetsByCategory, PRESET_CATEGORIES, PRESET_MAP } from './engine/presets';
 import { AnimationEngine, BackgroundMode, PlaybackEventType } from './engine/AnimationEngine';
 import { LOGO_OVERLAY_ANIMATIONS } from './engine/LogoOverlayRenderer';
 import {
@@ -13,6 +13,7 @@ import {
   ExportConfig,
   LogoOverlayAnimation,
   LogoOverlayOptions,
+  PresetCategoryId,
   RESOLUTIONS,
   ResolutionPreset,
 } from './types';
@@ -313,44 +314,151 @@ async function checkAndNotifyBrowserSupport() {
   }
 }
 
-// プリセットカードの初期レンダリング（翻訳状態を維持するため切替時は DOM 再生成しない）
+let expandedPresetCategory: PresetCategoryId = stateStore.getCurrentPreset().category;
+
+// プリセットアコーディオンの初期レンダリング（翻訳状態を維持するため切替時は DOM 再生成しない）
 function renderPresetCards() {
   presetList.innerHTML = '';
-  for (const preset of ALL_PRESETS) {
-    const card = document.createElement('div');
-    card.className = 'preset-card';
-    card.dataset.presetId = preset.id;
+  expandedPresetCategory = stateStore.getCurrentPreset().category;
 
-    const titleEl = document.createElement('div');
-    titleEl.className = 'preset-card-title notranslate';
-    titleEl.translate = false;
-    titleEl.textContent = preset.name;
+  for (const category of PRESET_CATEGORIES) {
+    const presets = getPresetsByCategory(category.id);
+    if (presets.length === 0) continue;
 
-    const descEl = document.createElement('div');
-    descEl.className = 'preset-card-desc';
-    descEl.textContent = preset.category;
+    const group = document.createElement('div');
+    group.className = 'preset-category-group';
+    group.dataset.categoryId = category.id;
 
-    card.append(titleEl, descEl);
-    card.addEventListener('click', () => {
-      selectPreset(preset.id);
+    const panelId = `presetCategoryPanel-${category.id}`;
+
+    const headerBtn = document.createElement('button');
+    headerBtn.type = 'button';
+    headerBtn.className = 'preset-category-header';
+    headerBtn.setAttribute('aria-controls', panelId);
+
+    const headerMain = document.createElement('span');
+    headerMain.className = 'preset-category-header-main';
+
+    const activeDot = document.createElement('span');
+    activeDot.className = 'preset-category-active-dot';
+    activeDot.setAttribute('aria-hidden', 'true');
+
+    const labelEl = document.createElement('span');
+    labelEl.className = 'preset-category-label';
+    labelEl.textContent = category.label;
+
+    headerMain.append(activeDot, labelEl);
+
+    const headerMeta = document.createElement('span');
+    headerMeta.className = 'preset-category-header-meta';
+
+    const countEl = document.createElement('span');
+    countEl.className = 'preset-category-count notranslate';
+    countEl.translate = false;
+    countEl.textContent = String(presets.length);
+
+    const chevronEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevronEl.setAttribute('class', 'preset-category-chevron');
+    chevronEl.setAttribute('width', '14');
+    chevronEl.setAttribute('height', '14');
+    chevronEl.setAttribute('viewBox', '0 0 24 24');
+    chevronEl.setAttribute('fill', 'none');
+    chevronEl.setAttribute('stroke', 'currentColor');
+    chevronEl.setAttribute('stroke-width', '2.2');
+    chevronEl.setAttribute('stroke-linecap', 'round');
+    chevronEl.setAttribute('stroke-linejoin', 'round');
+    chevronEl.setAttribute('aria-hidden', 'true');
+    const chevronPath = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    chevronPath.setAttribute('points', '6 9 12 15 18 9');
+    chevronEl.appendChild(chevronPath);
+
+    headerMeta.append(countEl, chevronEl);
+    headerBtn.append(headerMain, headerMeta);
+
+    // 択一アコーディオン（常に 1 カテゴリ展開を維持し、展開中の再クリックでは閉じない）
+    headerBtn.addEventListener('click', () => {
+      if (expandedPresetCategory === category.id) return;
+      expandedPresetCategory = category.id;
+      updatePresetAccordionUI();
     });
-    presetList.appendChild(card);
+
+    const body = document.createElement('div');
+    body.className = 'preset-category-body';
+    body.id = panelId;
+
+    const grid = document.createElement('div');
+    grid.className = 'preset-grid';
+
+    for (const preset of presets) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'preset-card';
+      card.dataset.presetId = preset.id;
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'preset-card-title notranslate';
+      titleEl.translate = false;
+      titleEl.textContent = preset.name;
+
+      card.append(titleEl);
+      card.addEventListener('click', () => {
+        selectPreset(preset.id);
+      });
+      grid.appendChild(card);
+    }
+
+    body.appendChild(grid);
+    group.append(headerBtn, body);
+    presetList.appendChild(group);
   }
+
   updateActivePresetCardUI();
+}
+
+function updatePresetAccordionUI() {
+  const activeCategoryId = stateStore.getCurrentPreset().category;
+
+  presetList.querySelectorAll<HTMLElement>('.preset-category-group').forEach((group) => {
+    const categoryId = group.dataset.categoryId as PresetCategoryId | undefined;
+    const isExpanded = categoryId === expandedPresetCategory;
+    const hasActive = categoryId === activeCategoryId;
+
+    group.classList.toggle('expanded', isExpanded);
+    group.classList.toggle('has-active', hasActive);
+
+    const headerBtn = group.querySelector<HTMLButtonElement>('.preset-category-header');
+    if (headerBtn) {
+      headerBtn.setAttribute('aria-expanded', String(isExpanded));
+    }
+
+    const activeDot = group.querySelector<HTMLElement>('.preset-category-active-dot');
+    if (activeDot) {
+      activeDot.style.display = hasActive ? 'inline-block' : 'none';
+    }
+
+    const body = group.querySelector<HTMLElement>('.preset-category-body');
+    if (body) {
+      body.hidden = !isExpanded;
+    }
+  });
 }
 
 function updateActivePresetCardUI() {
   const activePresetId = stateStore.getCurrentPresetId();
   presetList.querySelectorAll<HTMLElement>('.preset-card').forEach((card) => {
-    card.classList.toggle('active', card.dataset.presetId === activePresetId);
+    const isActive = card.dataset.presetId === activePresetId;
+    card.classList.toggle('active', isActive);
+    card.setAttribute('aria-pressed', String(isActive));
   });
   presetDescription.textContent = stateStore.getCurrentPreset().description;
+  updatePresetAccordionUI();
 }
 
 function selectPreset(presetId: string) {
   const result = stateStore.selectPreset(presetId);
   if (!result) return;
 
+  expandedPresetCategory = result.preset.category;
   engine.setPreset(result.preset, result.options);
   updateActivePresetCardUI();
   syncOptionsToUI();

@@ -135,7 +135,7 @@ function computeSpriteWipeGeometry(
 export const SpriteWipeAnimationPlugin: PresetPlugin<SpriteWipePresetOptions> = {
   id: 'sprite-wipe',
   name: 'DECORATED LINE (デコレーションライン)',
-  category: 'トラックマット特化',
+  category: 'seamless-wipe',
   description:
     'シンプルな1本ラインに星やハート、任意の画像スプライト（PNG/SVG）を散りばめて駆け抜ける、トラックマット特化型スティンガー。',
   defaultOptions: defaultSpriteWipeOptions,

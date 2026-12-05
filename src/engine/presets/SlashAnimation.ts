@@ -39,7 +39,7 @@ function computeSlashGeometry(width: number, height: number, options: SlashPrese
 export const SlashAnimationPlugin: PresetPlugin<SlashPresetOptions> = {
   id: 'slash',
   name: 'SLASH WIPE (斜めスライス)',
-  category: 'ダイナミック',
+  category: 'full-cover',
   description:
     '鋭角なスラッシュストライプが画面を高速で走り抜け、全画面をロックして素早く飛び去るesports風スティンガー。',
   defaultOptions: defaultSlashOptions,
