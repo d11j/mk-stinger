@@ -46,11 +46,12 @@ OBS のトラックマット仕様に準拠：
   * プレビューの「配信切替テスト」でも、このマスクキャンバスを `destination-in` 合成することで、OBS と 100% 同一のシーン切り替えをブラウザ上で完全シミュレート。
   * マスクのみでシーン切り替えが完結するため、移行ポイント（カットポイント）の自動算出や手動調整は廃止済み。
 
-### 2.3. ファイル命名規則
-* **形式**: `stinger_{presetId}_{resolutionKey}_{fps}fps.webm`
-  * 例: `stinger_hex_1080p_60fps.webm`
+### 2.3. ファイル命名規則 (`src/encoder/exportFilename.ts`)
+* **形式**: `stinger_{presetId}_{resolutionKey}_{fps}fps_{duration}s[_logo][_se]_{YYYYMMDD-HHmmss}.webm`
+  * 例: `stinger_hex_1080p_60fps_1.5s_logo_se_20261205-185343.webm`
 * **特徴**:
-  * トラックマット専用化により移行ポイントのフレーム数入力が不要となったため、プリセット・解像度・FPS が一目で分かるシンプルな命名に統一。
+  * プリセット・解像度・FPS・再生時間に加えて、ロゴ画像および効果音（SE）の有効有無を短いタグ（`_logo` / `_se`）で明示し、末尾に書き出し日時（`YYYYMMDD-HHmmss`）を付与することで、ロゴや SE を差し替えながら試行錯誤してもファイル名が衝突せず時系列で判別できる。
+  * UI プレビュー（OBS 設定パネル）と書き出しパイプラインの双方で `buildExportFilename()` を共有する。
 
 ### 2.4. セッション内状態管理 & 設定 URL 共有 (`PresetStateStore.ts`, `urlShare.ts`)
 * **プリセット別ドラフト・カラー引き継ぎ & 共通ロゴ状態 (`src/state/PresetStateStore.ts`)**:

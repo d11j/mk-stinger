@@ -1367,6 +1367,13 @@ body {
   min-width: 0;
 }
 
+.export-result-filename {
+  font-size: 0.76rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--accent-cyan);
+  word-break: break-all;
+}
+
 .export-result-meta {
   font-size: 0.78rem;
   color: var(--text-secondary);
