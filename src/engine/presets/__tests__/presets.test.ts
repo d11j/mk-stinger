@@ -8,6 +8,14 @@ import { LineWipeAnimationPlugin, defaultLineWipeOptions } from '../LineWipeAnim
 import { SpriteWipeAnimationPlugin, defaultSpriteWipeOptions } from '../SpriteWipeAnimation';
 import { SlashAnimationPlugin, defaultSlashOptions } from '../SlashAnimation';
 import { HexAnimationPlugin, defaultHexOptions } from '../HexAnimation';
+import { IrisShape, IrisWipeAnimationPlugin, defaultIrisWipeOptions } from '../IrisWipeAnimation';
+import {
+  LiquidWaveAnimationPlugin,
+  LiquidWaveDirection,
+  defaultLiquidWaveOptions,
+} from '../LiquidWaveAnimation';
+import { RadialWipeAnimationPlugin, defaultRadialWipeOptions } from '../RadialWipeAnimation';
+import { BlindsAnimationPlugin, BlindsOrientation, defaultBlindsOptions } from '../BlindsAnimation';
 
 const TEST_WIDTH = 320;
 const TEST_HEIGHT = 180;
@@ -250,6 +258,62 @@ describe.each(ALL_PRESETS)('Preset: $id ($name)', (preset) => {
     expect(endRatio).toBe(1);
     expect(midRatio).toBeGreaterThanOrEqual(startRatio);
     expect(endRatio).toBeGreaterThanOrEqual(midRatio);
+  });
+
+  it('配信切替テスト (scene_sim) 用に透明キャンバスへ renderMatte を描画した際、Scene A 領域を不透明黒で塗り潰さないこと', () => {
+    // AnimationEngine の scene_sim モードは clearRect 後のマスクに対して destination-in 合成を行うため、
+    // Scene A 領域は alpha = 0 のまま保持され、Scene B 領域のみ白色で描画される必要がある
+    const start = createTestContext();
+    start.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      start.ctx,
+      0.0,
+      0,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    const startData = start.ctx.getImageData(0, 0, TEST_WIDTH, TEST_HEIGHT).data;
+    let startNonTransparent = 0;
+    for (let i = 3; i < startData.length; i += 4) {
+      if (startData[i] > 0) startNonTransparent++;
+    }
+    expect(startNonTransparent).toBe(0);
+
+    const mid = createTestContext();
+    mid.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      mid.ctx,
+      0.5,
+      Math.floor((TOTAL_FRAMES - 1) / 2),
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    const midData = mid.ctx.getImageData(0, 0, TEST_WIDTH, TEST_HEIGHT).data;
+    let darkOpaquePixels = 0;
+    for (let i = 0; i < midData.length; i += 4) {
+      const a = midData[i + 3];
+      if (a >= 16 && (midData[i] < 240 || midData[i + 1] < 240 || midData[i + 2] < 240)) {
+        darkOpaquePixels++;
+      }
+    }
+    expect(darkOpaquePixels).toBe(0);
+
+    const end = createTestContext();
+    end.ctx.clearRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    preset.renderMatte(
+      end.ctx,
+      1.0,
+      TOTAL_FRAMES - 1,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      preset.defaultOptions
+    );
+    expect(measureWhiteRatio(end.ctx, TEST_WIDTH, TEST_HEIGHT)).toBe(1);
   });
 });
 
@@ -604,4 +668,296 @@ describe('FadeAnimation modes', () => {
     );
     expect(measureWhiteRatio(matteMid.ctx, TEST_WIDTH, TEST_HEIGHT)).toBe(1);
   });
+});
+
+describe('IrisWipeAnimationPlugin', () => {
+  function measureAlphaState(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    const totalPixels = width * height;
+    let opaque = 0;
+    let transparent = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 255) opaque++;
+      if (data[i] === 0) transparent++;
+    }
+    return {
+      opaqueRatio: opaque / totalPixels,
+      transparentRatio: transparent / totalPixels,
+    };
+  }
+
+  const shapes: IrisShape[] = ['circle', 'star', 'heart', 'diamond', 'hexagon'];
+
+  it.each(shapes)(
+    '形状 "%s" で境界完全透明・ホールド完全不透明・縦型 (9:16) を満たすこと',
+    (shape) => {
+      const options = { ...defaultIrisWipeOptions, shape };
+      for (const [w, h] of [
+        [TEST_WIDTH, TEST_HEIGHT],
+        [VERTICAL_WIDTH, VERTICAL_HEIGHT],
+      ]) {
+        const start = createTestContext(w, h);
+        IrisWipeAnimationPlugin.render(start.ctx, 0.0, 0, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(start.ctx, w, h).transparentRatio).toBe(1);
+
+        const hold = createTestContext(w, h);
+        IrisWipeAnimationPlugin.render(hold.ctx, 0.5, 30, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(hold.ctx, w, h).opaqueRatio).toBe(1);
+
+        const end = createTestContext(w, h);
+        IrisWipeAnimationPlugin.render(end.ctx, 1.0, TOTAL_FRAMES - 1, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(end.ctx, w, h).transparentRatio).toBe(1);
+      }
+    }
+  );
+});
+
+describe('LiquidWaveAnimationPlugin', () => {
+  function countNonTransparentPixels(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 0) count++;
+    }
+    return count;
+  }
+
+  const directions: LiquidWaveDirection[] = [
+    'left-to-right',
+    'right-to-left',
+    'bottom-to-top',
+    'top-to-bottom',
+  ];
+
+  it.each(directions)(
+    '進行方向 "%s" で境界透過・縦型対応・マット単調増加を満たすこと',
+    (direction) => {
+      const options = { ...defaultLiquidWaveOptions, direction };
+      for (const [w, h] of [
+        [TEST_WIDTH, TEST_HEIGHT],
+        [VERTICAL_WIDTH, VERTICAL_HEIGHT],
+      ]) {
+        const start = createTestContext(w, h);
+        LiquidWaveAnimationPlugin.render(start.ctx, 0.0, 0, TOTAL_FRAMES, w, h, options);
+        expect(countNonTransparentPixels(start.ctx, w, h)).toBe(0);
+
+        const end = createTestContext(w, h);
+        LiquidWaveAnimationPlugin.render(
+          end.ctx,
+          1.0,
+          TOTAL_FRAMES - 1,
+          TOTAL_FRAMES,
+          w,
+          h,
+          options
+        );
+        expect(countNonTransparentPixels(end.ctx, w, h)).toBe(0);
+
+        let prevRatio = 0;
+        for (const p of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+          const matte = createTestContext(w, h);
+          matte.ctx.fillStyle = '#000000';
+          matte.ctx.fillRect(0, 0, w, h);
+          LiquidWaveAnimationPlugin.renderMatte(
+            matte.ctx,
+            p,
+            Math.round(p * (TOTAL_FRAMES - 1)),
+            TOTAL_FRAMES,
+            w,
+            h,
+            options
+          );
+          const ratio = measureWhiteRatio(matte.ctx, w, h);
+          expect(ratio).toBeGreaterThanOrEqual(prevRatio);
+          prevRatio = ratio;
+        }
+        expect(prevRatio).toBe(1);
+      }
+    }
+  );
+});
+
+describe('RadialWipeAnimationPlugin', () => {
+  function countNonTransparentPixels(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 0) count++;
+    }
+    return count;
+  }
+
+  it.each([-1, 0, 1])(
+    'centerY=%d (上端/中央/下端) で時計回り・反時計回りともに境界透過・マット単調増加を満たすこと',
+    (centerY) => {
+      for (const direction of ['cw', 'ccw'] as const) {
+        const options = { ...defaultRadialWipeOptions, centerY, direction };
+        for (const [w, h] of [
+          [TEST_WIDTH, TEST_HEIGHT],
+          [VERTICAL_WIDTH, VERTICAL_HEIGHT],
+        ]) {
+          const start = createTestContext(w, h);
+          RadialWipeAnimationPlugin.render(start.ctx, 0.0, 0, TOTAL_FRAMES, w, h, options);
+          expect(countNonTransparentPixels(start.ctx, w, h)).toBe(0);
+
+          const end = createTestContext(w, h);
+          RadialWipeAnimationPlugin.render(
+            end.ctx,
+            1.0,
+            TOTAL_FRAMES - 1,
+            TOTAL_FRAMES,
+            w,
+            h,
+            options
+          );
+          expect(countNonTransparentPixels(end.ctx, w, h)).toBe(0);
+
+          let prevRatio = 0;
+          for (const p of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+            const matte = createTestContext(w, h);
+            matte.ctx.fillStyle = '#000000';
+            matte.ctx.fillRect(0, 0, w, h);
+            RadialWipeAnimationPlugin.renderMatte(
+              matte.ctx,
+              p,
+              Math.round(p * (TOTAL_FRAMES - 1)),
+              TOTAL_FRAMES,
+              w,
+              h,
+              options
+            );
+            const ratio = measureWhiteRatio(matte.ctx, w, h);
+            expect(ratio).toBeGreaterThanOrEqual(prevRatio);
+            prevRatio = ratio;
+          }
+          expect(prevRatio).toBe(1);
+        }
+      }
+    }
+  );
+
+  it('borderWidth=0・trailAngleDeg=0・showCenterHub=false のステルス設定では進行中も render が完全透明で renderMatte のみ切り替わること', () => {
+    const stealthOptions = {
+      ...defaultRadialWipeOptions,
+      borderWidth: 0,
+      trailAngleDeg: 0,
+      showCenterHub: false,
+    };
+
+    const midRender = createTestContext();
+    RadialWipeAnimationPlugin.render(
+      midRender.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      stealthOptions
+    );
+    expect(countNonTransparentPixels(midRender.ctx, TEST_WIDTH, TEST_HEIGHT)).toBe(0);
+
+    const midMatte = createTestContext();
+    midMatte.ctx.fillStyle = '#000000';
+    midMatte.ctx.fillRect(0, 0, TEST_WIDTH, TEST_HEIGHT);
+    RadialWipeAnimationPlugin.renderMatte(
+      midMatte.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      stealthOptions
+    );
+    const whiteRatio = measureWhiteRatio(midMatte.ctx, TEST_WIDTH, TEST_HEIGHT);
+    expect(whiteRatio).toBeGreaterThan(0.4);
+    expect(whiteRatio).toBeLessThan(0.6);
+  });
+
+  it('borderWidth=1・trailAngleDeg=0・showCenterHub=false の極細1px線設定でも正常に描画されること', () => {
+    const hairlineOptions = {
+      ...defaultRadialWipeOptions,
+      borderWidth: 1,
+      trailAngleDeg: 0,
+      showCenterHub: false,
+      hasGlow: false,
+    };
+
+    const midRender = createTestContext();
+    RadialWipeAnimationPlugin.render(
+      midRender.ctx,
+      0.5,
+      30,
+      TOTAL_FRAMES,
+      TEST_WIDTH,
+      TEST_HEIGHT,
+      hairlineOptions
+    );
+    const painted = countNonTransparentPixels(midRender.ctx, TEST_WIDTH, TEST_HEIGHT);
+    expect(painted).toBeGreaterThan(0);
+    // 極細1px線なので画面全体の2%未満の狭い描画に収まること
+    expect(painted).toBeLessThan(TEST_WIDTH * TEST_HEIGHT * 0.02);
+  });
+});
+
+describe('BlindsAnimationPlugin', () => {
+  function measureAlphaState(ctx: CanvasRenderingContext2D, width: number, height: number) {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    const totalPixels = width * height;
+    let opaque = 0;
+    let transparent = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] === 255) opaque++;
+      if (data[i] === 0) transparent++;
+    }
+    return {
+      opaqueRatio: opaque / totalPixels,
+      transparentRatio: transparent / totalPixels,
+    };
+  }
+
+  const orientations: BlindsOrientation[] = ['vertical', 'horizontal', 'diagonal'];
+
+  it.each(orientations)(
+    '方向 "%s" で境界完全透明・一斉閉鎖時 (staggerDelay=0) の完全不透明・マット単調増加を満たすこと',
+    (orientation) => {
+      const options = { ...defaultBlindsOptions, orientation, staggerDelay: 0 };
+      for (const [w, h] of [
+        [TEST_WIDTH, TEST_HEIGHT],
+        [VERTICAL_WIDTH, VERTICAL_HEIGHT],
+      ]) {
+        const start = createTestContext(w, h);
+        BlindsAnimationPlugin.render(start.ctx, 0.0, 0, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(start.ctx, w, h).transparentRatio).toBe(1);
+
+        const hold = createTestContext(w, h);
+        BlindsAnimationPlugin.render(hold.ctx, 0.5, 30, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(hold.ctx, w, h).opaqueRatio).toBe(1);
+
+        const end = createTestContext(w, h);
+        BlindsAnimationPlugin.render(end.ctx, 1.0, TOTAL_FRAMES - 1, TOTAL_FRAMES, w, h, options);
+        expect(measureAlphaState(end.ctx, w, h).transparentRatio).toBe(1);
+
+        const staggeredOptions = { ...defaultBlindsOptions, orientation, staggerDelay: 0.4 };
+        let prevRatio = 0;
+        for (const p of [0.0, 0.25, 0.5, 0.75, 1.0]) {
+          const matte = createTestContext(w, h);
+          matte.ctx.fillStyle = '#000000';
+          matte.ctx.fillRect(0, 0, w, h);
+          BlindsAnimationPlugin.renderMatte(
+            matte.ctx,
+            p,
+            Math.round(p * (TOTAL_FRAMES - 1)),
+            TOTAL_FRAMES,
+            w,
+            h,
+            staggeredOptions
+          );
+          const ratio = measureWhiteRatio(matte.ctx, w, h);
+          expect(ratio).toBeGreaterThanOrEqual(prevRatio);
+          prevRatio = ratio;
+        }
+        expect(prevRatio).toBe(1);
+      }
+    }
+  );
 });
