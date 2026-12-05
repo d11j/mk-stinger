@@ -30,7 +30,7 @@ function seededValue(index: number, salt: number): number {
 export const HyperJumpAnimationPlugin: PresetPlugin<HyperJumpPresetOptions> = {
   id: 'hyper-jump',
   name: 'HYPER JUMP (ハイパージャンプ)',
-  category: 'トラックマット特化',
+  category: 'seamless-wipe',
   description:
     '画面外側から中心へ光のリングが収縮してエネルギーを溜め、中心到達のフラッシュと同時に次シーンが中心から外側へ一気に広がるFSDジャンプ風トランジション。',
   defaultOptions: defaultHyperJumpOptions,

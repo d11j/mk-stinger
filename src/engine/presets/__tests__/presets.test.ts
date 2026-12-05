@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
-import { ALL_PRESETS, PRESET_MAP } from '../index';
+import { ALL_PRESETS, getPresetsByCategory, PRESET_CATEGORIES, PRESET_MAP } from '../index';
 import { GlitchAnimationPlugin, defaultGlitchOptions } from '../GlitchAnimation';
 import { ShutterGateAnimationPlugin, defaultShutterGateOptions } from '../ShutterGateAnimation';
 import { FadeAnimationPlugin, defaultFadeOptions } from '../FadeAnimation';
@@ -54,6 +54,24 @@ describe('Preset Registry', () => {
       expect(preset.name.length).toBeGreaterThan(0);
       expect(preset.defaultOptions).toBeDefined();
       expect(Array.isArray(preset.params)).toBe(true);
+    }
+  });
+
+  it('全プリセットが定義済みカテゴリに漏れなく分類され、各カテゴリに 1 件以上含まれること', () => {
+    const categoryIds = new Set(PRESET_CATEGORIES.map((c) => c.id));
+    expect(categoryIds.size).toBe(PRESET_CATEGORIES.length);
+
+    let totalCategorized = 0;
+    for (const category of PRESET_CATEGORIES) {
+      expect(category.label.length).toBeGreaterThan(0);
+      const presets = getPresetsByCategory(category.id);
+      expect(presets.length).toBeGreaterThan(0);
+      totalCategorized += presets.length;
+    }
+
+    expect(totalCategorized).toBe(ALL_PRESETS.length);
+    for (const preset of ALL_PRESETS) {
+      expect(categoryIds.has(preset.category)).toBe(true);
     }
   });
 });

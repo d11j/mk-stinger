@@ -47,7 +47,7 @@ function computeLineWipeGeometry(width: number, height: number, options: LineWip
 export const LineWipeAnimationPlugin: PresetPlugin<LineWipePresetOptions> = {
   id: 'line-wipe',
   name: 'LINE WIPE (斜めラインワイプ)',
-  category: 'トラックマット特化',
+  category: 'seamless-wipe',
   description:
     '画面全体を覆わずに、幅のある斜めラインが左から右へ駆け抜け、通過した左側を次シーンへ切り替えるトラックマット特化型スティンガー。',
   defaultOptions: defaultLineWipeOptions,

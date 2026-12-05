@@ -27,7 +27,7 @@ function seededRandom(seed: number) {
 export const GlitchAnimationPlugin: PresetPlugin<GlitchPresetOptions> = {
   id: 'glitch',
   name: 'CYBER GRID (デジタルブロック)',
-  category: 'サイバー',
+  category: 'full-cover',
   description:
     '左からデジタルグリッドボクセルが波状に展開し、全画面をデータロックして崩壊消滅するサイバーパンクスティンガー。ギッハブの草。',
   defaultOptions: defaultGlitchOptions,
