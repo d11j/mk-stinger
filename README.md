@@ -61,11 +61,11 @@
    ```bash
    npm run dev
    ```
-   起動後、ターミナルに表示されるローカルURL（通常は `http://localhost:5173`）をブラウザで開きます。
+   起動後、ターミナルに表示されるローカルURL（通常は `http://localhost:5173/mk-stinger/`）をブラウザで開きます。
 
 ### その他のコマンド
 
-- **プロダクションビルド**（`dist/mk-stinger.html` を出力）:
+- **プロダクションビルド**（`dist/` 配下に `index.html` 等を出力）:
   ```bash
   npm run build
   ```
