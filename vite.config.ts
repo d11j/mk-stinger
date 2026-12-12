@@ -14,7 +14,7 @@ function renameIndexHtmlPlugin(newName: string): Plugin {
 }
 
 export default defineConfig({
-  plugins: [renameIndexHtmlPlugin('mk-stinger.html')],
+  // plugins: [renameIndexHtmlPlugin('mk-stinger.html')],
   server: {
     port: 5173,
     open: false,
@@ -22,4 +22,5 @@ export default defineConfig({
   build: {
     target: 'es2022',
   },
+  base: '/mk-stinger'
 });
