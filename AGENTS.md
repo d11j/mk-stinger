@@ -204,7 +204,7 @@ mk-stinger/
 ├── index.html                   // メインHTML（スタジオUI・タイムライン・OBS設定カード・モーダル）
 ├── package.json                 // 依存関係・テスト/Lint/Formatスクリプト（mediabunny, vitest 等）
 ├── tsconfig.json                // TS設定
-├── vite.config.ts               // Vite設定（ビルド時の HTML 出力名を dist/mk-stinger.html へ変更）
+├── vite.config.ts               // Vite設定（/mk-stinger/ 配下デプロイ用の base パス設定）
 ├── vitest.config.ts             // Vitest設定
 ├── eslint.config.js             // ESLint設定
 ├── .prettierrc                  // Prettier設定
